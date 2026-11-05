@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Identifiers and Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Product Identity Validation
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'category', 'image']) &&
+             data.keys().size() >= 4 &&
+             data.id is string && data.id.size() <= 100 &&
+             data.name is string && data.name.size() <= 200 &&
+             data.category is string && data.category.size() <= 100 &&
+             data.image is string && data.image.size() <= 1000 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+             (!('price' in data) || (data.price is number)) &&
+             (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 50));
+    }
+
+    // Products Collection
+    match /products/{productId} {
+      // Rule: Public read
+      allow read: if true;
+      
+      // Rule: System/Admin only write (denied for now until admin role is implemented)
+      allow write: if false;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Orders Collection
+    match /orders/{orderId} {
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Reviews Collection
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

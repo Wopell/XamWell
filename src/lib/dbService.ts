@@ -1,0 +1,325 @@
+import { db, auth } from './firebase';
+import { collection, addDoc, getDocs, query, where, orderBy, doc, setDoc, getDoc } from 'firebase/firestore';
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signOut as firebaseSignOut, 
+  onAuthStateChanged, 
+  updateProfile 
+} from 'firebase/auth';
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+}
+
+export interface DbOrder {
+  id: string;
+  userId: string;
+  items: { id: string; name: string; price: number; image: string; color: string; emoji: string }[];
+  total: number;
+  date: string;
+  status: string;
+}
+
+export interface DbReview {
+  id: string;
+  productId: string;
+  userId: string;
+  name: string;
+  rating: number;
+  comment: string;
+  date: string;
+  verified: boolean;
+  likes: number;
+}
+
+// LocalStorage key constants for fallback persistence
+const LS_USERS = 'xamwell_users';
+const LS_LOGGED_IN = 'xamwell_logged_in';
+const LS_ORDERS = 'xamwell_orders';
+const LS_REVIEWS = 'xamwell_reviews';
+
+// Helper to determine if we should fallback to localStorage
+let useFallback = false;
+
+// Initialize mock localStorage database if empty
+if (!localStorage.getItem(LS_USERS)) localStorage.setItem(LS_USERS, JSON.stringify([]));
+if (!localStorage.getItem(LS_ORDERS)) localStorage.setItem(LS_ORDERS, JSON.stringify([]));
+if (!localStorage.getItem(LS_REVIEWS)) localStorage.setItem(LS_REVIEWS, JSON.stringify([]));
+
+export const dbService = {
+  // --- AUTHENTICATION ---
+  
+  async register(name: string, email: string, password: string): Promise<UserProfile> {
+    if (!useFallback) {
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        await updateProfile(user, { displayName: name });
+        
+        const profile: UserProfile = {
+          uid: user.uid,
+          email: user.email || '',
+          displayName: name,
+          createdAt: new Date().toLocaleDateString('es-AR')
+        };
+        
+        // Write profile to Firestore
+        try {
+          await setDoc(doc(db, 'users', user.uid), profile);
+        } catch (e) {
+          console.warn('Failed to write user profile to Firestore, fallback local save');
+        }
+        
+        return profile;
+      } catch (error) {
+        console.error('Firebase Register Error:', error);
+        // Fallback if Firebase fails/offline
+        if (error instanceof Error && (error.message.includes('network') || error.message.includes('auth/'))) {
+          throw error; // Propagate auth errors (e.g. email-already-in-use)
+        }
+        useFallback = true;
+      }
+    }
+    
+    // LocalStorage Fallback Flow
+    const users = JSON.parse(localStorage.getItem(LS_USERS) || '[]');
+    if (users.some((u: any) => u.email.toLowerCase() === email.toLowerCase())) {
+      throw new Error('auth/email-already-in-use: El correo ya está registrado.');
+    }
+    
+    const uid = 'local-uid-' + Math.random().toString(36).substr(2, 9);
+    const profile: UserProfile = {
+      uid,
+      email,
+      displayName: name,
+      createdAt: new Date().toLocaleDateString('es-AR')
+    };
+    
+    users.push({ ...profile, password });
+    localStorage.setItem(LS_USERS, JSON.stringify(users));
+    localStorage.setItem(LS_LOGGED_IN, JSON.stringify(profile));
+    return profile;
+  },
+
+  async login(email: string, password: string): Promise<UserProfile> {
+    if (!useFallback) {
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+        
+        let profile: UserProfile = {
+          uid: user.uid,
+          email: user.email || '',
+          displayName: user.displayName || user.email?.split('@')[0] || 'Usuario',
+          createdAt: new Date().toLocaleDateString('es-AR')
+        };
+        
+        // Fetch profile from Firestore
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            profile = userDoc.data() as UserProfile;
+          }
+        } catch (e) {
+          console.warn('Failed to fetch user profile from Firestore');
+        }
+        
+        return profile;
+      } catch (error) {
+        console.error('Firebase Login Error:', error);
+        if (error instanceof Error && error.message.includes('auth/')) {
+          throw error; // Propagate credentials issues
+        }
+        useFallback = true;
+      }
+    }
+    
+    // LocalStorage Fallback Flow
+    const users = JSON.parse(localStorage.getItem(LS_USERS) || '[]');
+    const user = users.find((u: any) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+    if (!user) {
+      throw new Error('auth/invalid-credential: Las credenciales son incorrectas.');
+    }
+    
+    const profile: UserProfile = {
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+      createdAt: user.createdAt
+    };
+    
+    localStorage.setItem(LS_LOGGED_IN, JSON.stringify(profile));
+    return profile;
+  },
+
+  async logout(): Promise<void> {
+    if (!useFallback) {
+      try {
+        await firebaseSignOut(auth);
+      } catch (e) {
+        console.error('Firebase Logout Error:', e);
+      }
+    }
+    localStorage.removeItem(LS_LOGGED_IN);
+  },
+
+  onAuthChange(callback: (user: UserProfile | null) => void): () => void {
+    // Listen to Firebase auth state
+    const unsubscribeFirebase = onAuthStateChanged(auth, async (user) => {
+      if (user && !useFallback) {
+        let profile: UserProfile = {
+          uid: user.uid,
+          email: user.email || '',
+          displayName: user.displayName || user.email?.split('@')[0] || 'Usuario',
+          createdAt: new Date().toLocaleDateString('es-AR')
+        };
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            profile = userDoc.data() as UserProfile;
+          }
+        } catch (e) {
+          console.warn('Could not read user doc from Firestore');
+        }
+        callback(profile);
+      } else {
+        // Fallback to LocalStorage login state
+        const localUser = localStorage.getItem(LS_LOGGED_IN);
+        if (localUser) {
+          callback(JSON.parse(localUser));
+        } else {
+          callback(null);
+        }
+      }
+    });
+
+    return () => {
+      unsubscribeFirebase();
+    };
+  },
+
+  // --- ORDERS / HISTORIAL DE PEDIDOS ---
+  
+  async placeOrder(userId: string, items: any[], total: number): Promise<DbOrder> {
+    const order: DbOrder = {
+      id: 'ord-' + Math.random().toString(36).substr(2, 9).toUpperCase(),
+      userId,
+      items: items.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        image: item.image,
+        color: item.color,
+        emoji: item.emoji
+      })),
+      total,
+      date: new Date().toLocaleDateString('es-AR'),
+      status: 'Completado'
+    };
+
+    if (!useFallback) {
+      try {
+        await setDoc(doc(db, 'orders', order.id), order);
+        return order;
+      } catch (e) {
+        console.warn('Firestore placeOrder failed, falling back to LocalStorage', e);
+        useFallback = true;
+      }
+    }
+
+    // Fallback save to LocalStorage
+    const orders = JSON.parse(localStorage.getItem(LS_ORDERS) || '[]');
+    orders.push(order);
+    localStorage.setItem(LS_ORDERS, JSON.stringify(orders));
+    return order;
+  },
+
+  async getUserOrders(userId: string): Promise<DbOrder[]> {
+    if (!useFallback) {
+      try {
+        const q = query(collection(db, 'orders'), where('userId', '==', userId));
+        const snap = await getDocs(q);
+        const ordersList: DbOrder[] = [];
+        snap.forEach(doc => {
+          ordersList.push(doc.data() as DbOrder);
+        });
+        
+        // Sort by date or id descending
+        ordersList.sort((a, b) => b.id.localeCompare(a.id));
+        return ordersList;
+      } catch (e) {
+        console.warn('Firestore getUserOrders failed, falling back to LocalStorage', e);
+        useFallback = true;
+      }
+    }
+
+    // Fallback load from LocalStorage
+    const orders = JSON.parse(localStorage.getItem(LS_ORDERS) || '[]');
+    return orders.filter((o: DbOrder) => o.userId === userId).reverse();
+  },
+
+  // --- REVIEWS / COMENTARIOS ---
+  
+  async getReviews(productId: string): Promise<DbReview[]> {
+    if (!useFallback) {
+      try {
+        const q = query(collection(db, 'reviews'), where('productId', '==', productId));
+        const snap = await getDocs(q);
+        const reviewsList: DbReview[] = [];
+        snap.forEach(doc => {
+          reviewsList.push({ ...doc.data(), id: doc.id } as DbReview);
+        });
+        
+        // Sort by date descending
+        reviewsList.sort((a, b) => b.date.localeCompare(a.date));
+        return reviewsList;
+      } catch (e) {
+        console.warn('Firestore getReviews failed, falling back to LocalStorage', e);
+        useFallback = true;
+      }
+    }
+
+    // Fallback load from LocalStorage
+    const reviews = JSON.parse(localStorage.getItem(LS_REVIEWS) || '[]');
+    return reviews.filter((r: DbReview) => r.productId === productId).reverse();
+  },
+
+  async submitReview(productId: string, userId: string, userName: string, rating: number, comment: string, verified: boolean): Promise<DbReview> {
+    const review: DbReview = {
+      id: 'rev-' + Math.random().toString(36).substr(2, 9),
+      productId,
+      userId,
+      name: userName,
+      rating,
+      comment,
+      date: new Date().toLocaleDateString('es-AR'),
+      verified,
+      likes: 0
+    };
+
+    if (!useFallback) {
+      try {
+        await setDoc(doc(db, 'reviews', review.id), review);
+        return review;
+      } catch (e) {
+        console.warn('Firestore submitReview failed, falling back to LocalStorage', e);
+        useFallback = true;
+      }
+    }
+
+    // Fallback save to LocalStorage
+    const reviews = JSON.parse(localStorage.getItem(LS_REVIEWS) || '[]');
+    reviews.push(review);
+    localStorage.setItem(LS_REVIEWS, JSON.stringify(reviews));
+    return review;
+  },
+
+  async checkIfUserBoughtProduct(userId: string, productId: string): Promise<boolean> {
+    const orders = await this.getUserOrders(userId);
+    return orders.some(order => order.items.some(item => item.id === productId));
+  }
+};
