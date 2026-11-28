@@ -1,17 +1,24 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=GFS+Didot&family=Montserrat:wght@700;800;900&family=Instrument+Serif:ital@1&display=swap');
+/* Brand fonts are loaded from index.html (<link>). An @import placed after
+   "tailwindcss" is dropped at build time, so it must not live here. */
+
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
 
 @theme {
   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "GFS Didot", serif;
-  --font-display: "Instrument Serif", serif;
-  
+  --font-serif: "GFS Didot", "Didot", "Bodoni 72", Georgia, serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+
   --color-xam-teal: #005b59;
   --color-xam-dark: #092629;
   --color-xam-cream: #fcf1ea;
   --color-xam-lime: #9cee8c;
   --color-xam-yellow: #f7f239;
   --color-xam-stone: #dcd7c9;
+  /* Secondary text: 5.3:1 on cream, 5.9:1 on white */
+  --color-xam-muted: #4a6a67;
+  /* Secondary text on xam-dark: 9:1 */
+  --color-xam-mist: #b7c6c2;
 
   /* Loader Theme */
   --color-bg: #fcfaf6;
@@ -20,12 +27,65 @@
   --color-stroke: #dcd7c9;
 }
 
-body {
-  background-color: var(--color-xam-cream);
-  color: var(--color-xam-dark);
-  font-family: var(--font-sans);
-  user-select: none;
-  -webkit-user-select: none;
+/* Uppercase micro-label: the brand's tracked caps, held at a legible 12px floor. */
+@utility label-caps {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+@layer base {
+  html {
+    scrollbar-color: color-mix(in srgb, var(--color-xam-teal) 45%, transparent) var(--color-xam-cream);
+  }
+
+  body {
+    background-color: var(--color-xam-cream);
+    color: var(--color-xam-dark);
+    font-family: var(--font-sans);
+    caret-color: var(--color-xam-teal);
+    -webkit-font-smoothing: antialiased;
+    --focus-ring: var(--color-xam-teal);
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+}
+
+/* Product card: the name button stretches over the whole card (one tab stop,
+   one link); "Añadir" sits above it on its own layer. */
+.product-card .card-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border-radius: inherit;
+}
+
+.product-card .card-open:focus-visible {
+  outline: none;
+}
+
+.product-card:has(.card-open:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Dark and teal surfaces swap the focus ring to lime so it stays visible. */
+.surface-dark {
+  --focus-ring: var(--color-xam-lime);
 }
 
 .grid-line {

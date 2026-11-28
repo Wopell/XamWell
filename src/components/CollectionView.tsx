@@ -8,6 +8,10 @@ interface CollectionViewProps {
   addToCart: (product: Product) => void;
   formatPrice: (price: number) => string;
   onSelectProduct: (product: Product) => void;
+  /** Categoría con la que abre la vista (p. ej. al venir desde la home). */
+  initialCategory?: string;
+  /** Enfoca el buscador al abrir (ícono de búsqueda del navbar). */
+  autoFocusSearch?: boolean;
 }
 
 function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt: string, emoji?: string, color: string, className?: string }) {
@@ -32,9 +36,9 @@ function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt
   );
 }
 
-export function CollectionView({ addToCart, formatPrice, onSelectProduct }: CollectionViewProps) {
+export function CollectionView({ addToCart, formatPrice, onSelectProduct, initialCategory = 'Todos', autoFocusSearch = false }: CollectionViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Todos');
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
@@ -310,8 +314,10 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct }: Coll
                 <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
                     <div className="relative flex-1 md:w-64 group">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-xam-teal/40 group-focus-within:text-xam-teal transition-colors" size={16} />
-                        <input 
-                            type="text"
+                        <input
+                            type="search"
+                            aria-label="Buscar productos"
+                            autoFocus={autoFocusSearch}
                             placeholder="Buscar..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}

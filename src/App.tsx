@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform, useInView, useSpring } from 'motion/react';
-import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle, Filter, ChevronDown, ChevronUp, Plus, Minus, Trash2 } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { motion, AnimatePresence, MotionConfig } from 'motion/react';
+import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } from 'lucide-react';
 import { Product } from './types';
 import { PRODUCTS } from './data/products';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -17,9 +17,70 @@ import { dbService, UserProfile, DbOrder } from './lib/dbService';
 
 // --- CONFIGURACIÓN DE DIVISAS ---
 // Cambia este valor para actualizar la cotización (1 USD = X ARS)
-const DOLAR_BLUE = 1500; 
+const DOLAR_BLUE = 1500;
 
-function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt: string, emoji?: string, color: string, className?: string }) {
+type View =
+  | 'home'
+  | 'collection'
+  | 'custom'
+  | 'archive'
+  | 'process'
+  | 'login'
+  | 'profile'
+  | 'checkout'
+  | 'mock-payment';
+
+// --- SELECCIÓN DE LA HOME ---
+// Cambiá estos ids para curar lo que se ve en la portada.
+const HERO_PICK_IDS = ['arbolito', 'carpincho', 'pulpo', 'esqueleto-navidad'];
+const FEATURED_PICK_IDS = ['angelito', 'muneco-nieve', 'guantes-navidad', 'reno', 'ajolote', 'dragon', 'nessi', 'pinguino'];
+const CATEGORY_ORDER = ['Navidad', 'Animalitos', 'Halloween', 'Bonus', 'Pascuas', 'Amor'];
+const FEATURED = 'Destacados';
+const HOME_GRID_SIZE = 8;
+
+const INTRO_SEEN_KEY = 'xamwell_intro_seen';
+const CART_KEY = 'xamwell_cart';
+
+const NAV_ITEMS: { view: View; label: string }[] = [
+  { view: 'collection', label: 'Colección' },
+  { view: 'custom', label: 'Diseño a Medida' },
+  { view: 'archive', label: 'Archivo' },
+  { view: 'process', label: 'Proceso' },
+];
+
+const pickProducts = (ids: string[], fallbackStart: number) => {
+  const picks = ids
+    .map((id) => PRODUCTS.find((p) => p.id === id))
+    .filter((p): p is Product => Boolean(p));
+  return picks.length === ids.length ? picks : PRODUCTS.slice(fallbackStart, fallbackStart + ids.length);
+};
+
+const HERO_PICKS = pickProducts(HERO_PICK_IDS, 0);
+const FEATURED_PICKS = pickProducts(FEATURED_PICK_IDS, 4);
+const MIN_PRICE = Math.min(...PRODUCTS.map((p) => p.price));
+
+const shouldPlayIntro = () => {
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    return sessionStorage.getItem(INTRO_SEEN_KEY) !== '1';
+  } catch {
+    return true;
+  }
+};
+
+const loadCart = (): Product[] => {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    if (!Array.isArray(ids)) return [];
+    return ids
+      .map((id) => PRODUCTS.find((p) => p.id === id))
+      .filter((p): p is Product => Boolean(p));
+  } catch {
+    return [];
+  }
+};
+
+function ProductImage({ src, alt, emoji, className = '', eager = false }: { src?: string, alt: string, emoji?: string, className?: string, eager?: boolean }) {
   const [hasError, setHasError] = useState(false);
 
   // Reset error state if src changes
@@ -29,34 +90,110 @@ function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt
 
   if (!src || hasError) {
     return (
-      <div className={`w-full h-full flex items-center justify-center transition-transform duration-700 group-hover:rotate-12`}>
-        <div className="text-4xl md:text-6xl drop-shadow-xl select-none">{emoji || '📦'}</div>
+      <div className="w-full h-full flex items-center justify-center">
+        <div className="text-4xl md:text-6xl drop-shadow-xl select-none" aria-hidden="true">{emoji || '📦'}</div>
       </div>
     );
   }
 
   return (
-    <img 
-      src={src} 
+    <img
+      src={src}
       alt={alt}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
       onError={() => setHasError(true)}
-      className={`w-full h-full object-contain transition-all duration-700 group-hover:scale-110 group-hover:rotate-3 ${className}`}
+      className={`w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-105 group-hover:rotate-2 motion-reduce:transition-none motion-reduce:transform-none ${className}`}
       referrerPolicy="no-referrer"
     />
   );
 }
 
+/**
+ * Tarjeta de producto. Toda la tarjeta abre el detalle (el nombre es el botón y su
+ * ::after cubre la tarjeta). "Añadir" vive sobre la foto: con mouse es la barra amarilla
+ * que sube al pasar el cursor o al llegar con el teclado; en pantallas táctiles es un
+ * botón redondo siempre visible.
+ */
+function ProductCard({
+  product,
+  price,
+  onOpen,
+  onAdd,
+  dark = false,
+  compact = false,
+  eager = false,
+}: {
+  product: Product;
+  price: string;
+  onOpen: () => void;
+  onAdd: () => void;
+  dark?: boolean;
+  compact?: boolean;
+  eager?: boolean;
+}) {
+  return (
+    <article
+      className={`product-card group relative h-full flex flex-col border grid-line transition-shadow duration-500 can-hover:hover:shadow-[0_28px_48px_-28px_rgba(9,38,41,0.45)] ${
+        dark ? 'surface-dark bg-xam-dark text-xam-cream' : 'bg-white text-xam-dark'
+      } ${compact ? 'rounded-[1.75rem] p-2.5 md:p-3' : 'rounded-[1.75rem] md:rounded-[2.5rem] p-2.5 md:p-4'}`}
+    >
+      {/* El texto va primero en el DOM (lectura y Tab: nombre → Añadir); la foto se muestra arriba con order-first. */}
+      <div className="px-1 pt-3 pb-1.5 md:pb-2 text-center">
+        {!compact && (
+          <p className={`label-caps mb-1.5 ${dark ? 'text-xam-mist' : 'text-xam-muted'}`}>{product.category}</p>
+        )}
+        <h3 className={`font-black uppercase leading-tight tracking-tight ${compact ? 'text-xs md:text-sm' : 'text-sm md:text-base'}`}>
+          <button type="button" onClick={onOpen} className="card-open uppercase">
+            {product.name}
+          </button>
+        </h3>
+        <p className={`mt-1 font-black tabular-nums ${compact ? 'text-xs md:text-sm' : 'text-sm'} ${dark ? 'text-xam-lime' : 'text-xam-teal'}`}>
+          {price}
+        </p>
+      </div>
+
+      <div
+        className={`order-first relative w-full aspect-square overflow-hidden grain ${product.color} ${
+          compact ? 'rounded-[1.25rem]' : 'rounded-[1.25rem] md:rounded-[2rem]'
+        }`}
+      >
+        <ProductImage src={product.image} alt="" emoji={product.emoji} eager={eager} />
+
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label={`Añadir ${product.name} al carrito`}
+          className="absolute z-20 right-2 bottom-2 h-11 w-11 rounded-full flex items-center justify-center gap-2 bg-xam-yellow text-xam-dark shadow-[0_6px_14px_-6px_rgba(9,38,41,0.5)] active:brightness-95 focus-visible:outline-offset-[-5px] focus-visible:[outline-color:var(--color-xam-dark)] transition-transform duration-500 ease-out motion-reduce:transition-none can-hover:inset-x-0 can-hover:bottom-0 can-hover:w-auto can-hover:h-12 can-hover:rounded-none can-hover:shadow-none can-hover:translate-y-full can-hover:group-hover:translate-y-0 can-hover:group-focus-within:translate-y-0"
+        >
+          <ShoppingCart size={16} aria-hidden="true" />
+          <span className="hidden can-hover:inline label-caps">Añadir</span>
+        </button>
+      </div>
+    </article>
+  );
+}
+
 export default function App() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [currentView, setCurrentView] = useState<'home' | 'collection' | 'custom' | 'archive' | 'process' | 'mock-payment'>('home');
+  const [isLoading, setIsLoading] = useState(shouldPlayIntro);
+  const [currentView, setCurrentView] = useState<View>('home');
+  const [collectionCategory, setCollectionCategory] = useState('Todos');
+  const [focusCollectionSearch, setFocusCollectionSearch] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [userOrders, setUserOrders] = useState<DbOrder[]>([]);
   const [redirectToCheckoutAfterLogin, setRedirectToCheckoutAfterLogin] = useState(false);
   const [debugError, setDebugError] = useState<string | null>(null);
+  const [cart, setCart] = useState<Product[]>(loadCart);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string>(FEATURED);
+  const [currency, setCurrency] = useState<'USD' | 'ARS'>('ARS');
+  const [isLogoHovered, setIsLogoHovered] = useState(false);
 
+  // El panel de errores es una herramienta de desarrollo: nunca se muestra en producción.
   useEffect(() => {
+    if (!import.meta.env.DEV) return;
     const handleError = (event: ErrorEvent) => {
       setDebugError(event.message + '\n' + (event.error?.stack || ''));
     };
@@ -93,7 +230,7 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     const status = params.get('status');
     const collectionStatus = params.get('collection_status');
-    
+
     if (status === 'success' || status === 'approved' || collectionStatus === 'approved') {
       const processPaymentSuccess = async () => {
         const cachedCartStr = sessionStorage.getItem('xamwell_pending_cart');
@@ -101,18 +238,18 @@ export default function App() {
           try {
             const cachedCart = JSON.parse(cachedCartStr);
             const total = cachedCart.reduce((acc: number, item: any) => acc + item.price, 0);
-            
+
             // Register order
             const order = await dbService.placeOrder(currentUser.uid, cachedCart, total);
             setUserOrders(prev => [order, ...prev]);
-            
+
             // Clear pending cart & real cart
             sessionStorage.removeItem('xamwell_pending_cart');
             setCart([]);
-            
+
             // Redirect to Profile View
             setCurrentView('profile');
-            
+
             // Clean URL params (so refreshing doesn't create duplicate orders!)
             window.history.replaceState({}, document.title, window.location.pathname);
           } catch (e) {
@@ -120,69 +257,89 @@ export default function App() {
           }
         }
       };
-      
+
       processPaymentSuccess();
     }
   }, [currentUser]);
-  const [cart, setCart] = useState<Product[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<string>('Todos');
-  const [collectionPage, setCollectionPage] = useState(0);
-  const [currency, setCurrency] = useState<'USD' | 'ARS'>('ARS');
 
-  const ITEMS_PER_PAGE = 6;
+  // El carrito sobrevive a una recarga.
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart.map((p) => p.id)));
+    } catch {
+      /* almacenamiento no disponible: el carrito vive solo en memoria */
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setSelectedProduct(null);
+  }, [currentView]);
+
+  // Escape cierra el panel abierto.
+  useEffect(() => {
+    if (!isCartOpen && !isMenuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (isCartOpen) setIsCartOpen(false);
+      else setIsMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isCartOpen, isMenuOpen]);
 
   const formatPrice = (price: number | undefined | null) => {
     const safePrice = price || 0;
     if (currency === 'ARS') {
       return `ARS ${(safePrice * DOLAR_BLUE).toLocaleString('es-AR')}`;
     }
-    return `$${safePrice.toFixed(2)}`;
+    return `US$ ${safePrice.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const categories = useMemo(() => {
-    return ['Todos', ...Array.from(new Set(PRODUCTS.map(p => p.category)))];
+  const categoryCounts: Map<string, number> = useMemo(() => {
+    const counts = new Map<string, number>();
+    PRODUCTS.forEach((p) => counts.set(p.category, (counts.get(p.category) || 0) + 1));
+    return counts;
   }, []);
 
-  const filteredProducts = useMemo(() => {
-    return activeCategory === 'Todos' 
-      ? PRODUCTS 
-      : PRODUCTS.filter(p => p.category === activeCategory);
+  const categories: string[] = useMemo(() => {
+    const known = CATEGORY_ORDER.filter((c) => categoryCounts.has(c));
+    const rest = Array.from(categoryCounts.keys()).filter((c: string) => !CATEGORY_ORDER.includes(c));
+    return [...known, ...rest];
+  }, [categoryCounts]);
+
+  const homeProducts = useMemo(() => {
+    if (activeCategory === FEATURED) return FEATURED_PICKS;
+    return PRODUCTS.filter((p) => p.category === activeCategory).slice(0, HOME_GRID_SIZE);
   }, [activeCategory]);
 
-  const visibleProducts = useMemo(() => {
-    const start = collectionPage * ITEMS_PER_PAGE;
-    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
-  }, [filteredProducts, collectionPage]);
+  const activeCategoryTotal = activeCategory === FEATURED ? PRODUCTS.length : categoryCounts.get(activeCategory) || 0;
+  const showsWholeCategory = activeCategory !== FEATURED && activeCategoryTotal <= homeProducts.length;
+  const handoffCategory = activeCategory === FEATURED || showsWholeCategory ? 'Todos' : activeCategory;
+  const handoffLabel =
+    handoffCategory === 'Todos'
+      ? `Ver toda la colección (${PRODUCTS.length})`
+      : `Ver las ${activeCategoryTotal} piezas de ${activeCategory}`;
 
-  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
-
-  const nextPage = () => setCollectionPage((prev) => (prev + 1) % totalPages);
-
-  useEffect(() => {
-    setCollectionPage(0);
-  }, [activeCategory]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    // Resetear estados de visibilidad al cambiar de vista para que el HUD se recalcule
-    setIsCollectionVisible(false);
-    setIsFooterReached(false);
+  const goTo = (view: View) => {
+    setIsMenuOpen(false);
+    if (view === 'collection') {
+      setCollectionCategory('Todos');
+      setFocusCollectionSearch(false);
+    }
+    setCurrentView(view);
     setSelectedProduct(null);
-  }, [currentView]);
+  };
 
-  const [isLogoHovered, setIsLogoHovered] = useState(false);
+  const goToCollection = (category = 'Todos', focusSearch = false) => {
+    setIsMenuOpen(false);
+    setCollectionCategory(category);
+    setFocusCollectionSearch(focusSearch);
+    setCurrentView('collection');
+    setSelectedProduct(null);
+  };
 
-  const heroRef = useRef<HTMLElement>(null);
-  const collectionRef = useRef<HTMLElement>(null);
-  const footerButtonRef = useRef<HTMLDivElement>(null);
-  const footerRef = useRef<HTMLElement>(null);
-  
-  const [isCollectionVisible, setIsCollectionVisible] = useState(false);
-  const [isFooterReached, setIsFooterReached] = useState(false);
-
-  const isHudVisible = currentView === 'home' && totalPages > 1 && isCollectionVisible && !isFooterReached && !isCartOpen;
+  const goToOrders = () => goTo(currentUser ? 'profile' : 'login');
 
   const addToCart = (product: Product) => {
     setCart((prev) => [...prev, product]);
@@ -194,13 +351,39 @@ export default function App() {
   };
 
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
+  const firstName = currentUser ? (currentUser.displayName || currentUser.email || 'Usuario').split(' ')[0] : '';
+  const isNavActive = (view: View) => !selectedProduct && currentView === view;
+
+  const currencyToggle = (onDark = false) => (
+    <div
+      role="group"
+      aria-label="Moneda"
+      className={`flex rounded-full p-1 border ${onDark ? 'bg-xam-dark/30 border-xam-cream/20' : 'bg-xam-teal/10 border-xam-teal/10'}`}
+    >
+      {(['ARS', 'USD'] as const).map((code) => (
+        <button
+          key={code}
+          type="button"
+          aria-pressed={currency === code}
+          onClick={() => setCurrency(code)}
+          className={`min-h-8 px-3 rounded-full text-xs font-black tracking-wide transition-colors ${
+            currency === code
+              ? onDark ? 'bg-xam-cream text-xam-teal' : 'bg-xam-teal text-white shadow-sm'
+              : onDark ? 'text-xam-cream hover:bg-xam-cream/10' : 'text-xam-teal hover:bg-xam-teal/10'
+          }`}
+        >
+          {code}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <>
-      {debugError && (
+    <MotionConfig reducedMotion="user">
+      {import.meta.env.DEV && debugError && (
         <div className="fixed top-0 inset-x-0 bg-red-600 text-white p-6 z-[9999] text-xs font-mono whitespace-pre-wrap overflow-auto max-h-60 shadow-2xl border-b-2 border-red-800">
           <div className="flex justify-between items-center mb-2">
-            <span className="font-black uppercase tracking-wider text-sm">⚠️ Runtime Error Detected</span>
+            <span className="font-black uppercase tracking-wider text-sm">Runtime error (solo en desarrollo)</span>
             <button onClick={() => setDebugError(null)} className="px-3 py-1 bg-white/20 hover:bg-white/30 rounded font-bold">Cerrar</button>
           </div>
           {debugError}
@@ -208,635 +391,355 @@ export default function App() {
       )}
       <AnimatePresence mode="wait">
         {isLoading && (
-          <LoadingScreen onComplete={() => setIsLoading(false)} />
-        )}
-      </AnimatePresence>
-      
-      {/* HUD Flotante de Navegación Global */}
-      <AnimatePresence>
-        {isHudVisible && (
-          <motion.div
-            key="floating-hud"
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 50 }}
-            className="fixed bottom-8 right-8 z-40 flex flex-col items-center gap-3 select-none"
-          >
-            {/* Arriba */}
-            <motion.button
-              onClick={() => {
-                if (collectionPage > 0) {
-                  setCollectionPage(prev => prev - 1);
-                } else {
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-              }}
-              whileHover={{ scale: 1.1, x: -5 }}
-              whileTap={{ scale: 0.9 }}
-              className="w-12 h-12 rounded-full bg-xam-dark flex items-center justify-center text-white shadow-lg border-2 border-white/20 cursor-pointer backdrop-blur-xl group"
-            >
-              <ChevronUp size={20} strokeWidth={3} className="group-hover:-translate-y-1 transition-transform" />
-            </motion.button>
-
-            {/* Contador / Indicador */}
-            <div className="px-3 py-1 bg-xam-teal text-white rounded-full text-[8px] font-black uppercase tracking-widest shadow-lg border border-white/20">
-              {collectionPage + 1} / {totalPages}
-            </div>
-
-            {/* Abajo */}
-            <motion.button
-              onClick={nextPage}
-              whileHover={{ scale: 1.1, x: -5 }}
-              whileTap={{ scale: 0.9 }}
-              className="w-12 h-12 rounded-full bg-xam-teal flex items-center justify-center text-white shadow-lg border-2 border-white cursor-pointer group"
-            >
-              <ChevronDown size={20} strokeWidth={3} className="group-hover:translate-y-1 transition-transform" />
-            </motion.button>
-          </motion.div>
+          <LoadingScreen
+            onComplete={() => {
+              setIsLoading(false);
+              try {
+                sessionStorage.setItem(INTRO_SEEN_KEY, '1');
+              } catch {
+                /* sin sessionStorage la intro se repite: aceptable */
+              }
+            }}
+          />
         )}
       </AnimatePresence>
 
-      <div 
-        className={`min-h-screen flex flex-col relative select-none selection:bg-xam-lime selection:text-xam-dark font-sans transition-all duration-1000 ${
+      <div
+        className={`min-h-screen flex flex-col relative selection:bg-xam-lime selection:text-xam-dark font-sans transition-all duration-1000 ${
           isLoading ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
         }`}
       >
       {/* Navbar */}
-      <motion.nav 
+      <motion.header
         initial={{ y: -50, opacity: 0 }}
         animate={!isLoading ? { y: 0, opacity: 1 } : {}}
         transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="sticky top-0 z-50 bg-xam-cream/80 backdrop-blur-md h-20 border-b grid-line flex items-center justify-between px-6 md:px-12"
+        className="sticky top-0 z-50 bg-xam-cream/85 backdrop-blur-md h-20 border-b grid-line flex items-center justify-between gap-4 px-4 sm:px-6 md:px-8 xl:px-12"
       >
-        <button 
-          onClick={() => setCurrentView('home')}
-          className="flex items-center cursor-pointer h-10 px-0 transition-all duration-500 ease-out"
+        <button
+          type="button"
+          onClick={() => goTo('home')}
+          aria-label="XamWell, ir al inicio"
+          className="flex items-center cursor-pointer h-11 rounded-lg"
           onMouseEnter={() => setIsLogoHovered(true)}
           onMouseLeave={() => setIsLogoHovered(false)}
+          onFocus={() => setIsLogoHovered(true)}
+          onBlur={() => setIsLogoHovered(false)}
         >
-          <div className="flex items-center gap-3">
-            <img 
-              src="/images/logo-icon-teal.webp" 
-              alt="XamWell Icon" 
-              className="h-8 md:h-10 w-auto flex-shrink-0 transition-transform duration-300 group-hover:scale-105" 
-              referrerPolicy="no-referrer" 
+          <img
+            src="/images/logo-icon-teal.webp"
+            alt=""
+            className="h-9 md:h-10 w-auto flex-shrink-0"
+            referrerPolicy="no-referrer"
+          />
+          <motion.span
+            initial={false}
+            animate={{
+              width: isLogoHovered ? 'auto' : 0,
+              opacity: isLogoHovered ? 1 : 0,
+              marginLeft: isLogoHovered ? 12 : 0
+            }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden whitespace-nowrap hidden md:block"
+          >
+            <img
+              src="/images/logo-text-teal.webp"
+              alt=""
+              className="h-6 md:h-7 w-auto"
+              referrerPolicy="no-referrer"
             />
-            <motion.div
-              initial={false}
-              animate={{ 
-                width: isLogoHovered ? "auto" : 0, 
-                opacity: isLogoHovered ? 1 : 0,
-                marginLeft: isLogoHovered ? 12 : 0
-              }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden whitespace-nowrap hidden md:block"
-            >
-              <img 
-                src="/images/logo-text-teal.webp" 
-                alt="XamWell Logo" 
-                className="h-6 md:h-7 w-auto" 
-                referrerPolicy="no-referrer" 
-              />
-            </motion.div>
-          </div>
+          </motion.span>
         </button>
-        
-        <div className="hidden md:flex gap-10 text-xs font-black font-sans uppercase tracking-[0.2em]">
-          <button 
-            onClick={() => setCurrentView('collection')}
-            className={`transition-colors font-black uppercase tracking-[0.2em] ${currentView === 'collection' ? 'text-xam-lime' : 'hover:text-xam-teal'}`}
-          >
-            Colección
-          </button>
-          <button 
-            onClick={() => setCurrentView('custom')}
-            className={`transition-colors font-black uppercase tracking-[0.2em] ${currentView === 'custom' ? 'text-xam-lime' : 'hover:text-xam-teal'}`}
-          >
-            Diseño a Medida
-          </button>
-          <button 
-            onClick={() => setCurrentView('archive')}
-            className={`transition-colors font-black font-sans uppercase tracking-[0.2em] ${currentView === 'archive' ? 'text-xam-lime' : 'hover:text-xam-teal'}`}
-          >
-            Archivo
-          </button>
-          <button 
-            onClick={() => setCurrentView('process')}
-            className={`transition-colors font-black font-sans uppercase tracking-[0.2em] ${currentView === 'process' ? 'text-xam-lime' : 'hover:text-xam-teal'}`}
-          >
-            Proceso
-          </button>
-        </div>
 
-        <div className="flex items-center gap-4 md:gap-6">
-          <div className="hidden sm:flex bg-xam-teal/10 rounded-full p-1 border border-xam-teal/10">
-            <button 
-              onClick={() => setCurrency('USD')}
-              className={`px-3 py-1 rounded-full text-[9px] font-black transition-all ${currency === 'USD' ? 'bg-xam-teal text-white shadow-sm' : 'text-xam-teal/60 hover:text-xam-teal'}`}
+        <nav aria-label="Principal" className="hidden lg:flex gap-6 xl:gap-10">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.view}
+              type="button"
+              onClick={() => goTo(item.view)}
+              aria-current={isNavActive(item.view) ? 'page' : undefined}
+              className={`py-2 whitespace-nowrap text-xs font-black uppercase tracking-[0.12em] xl:tracking-[0.18em] underline-offset-[10px] decoration-2 transition-colors ${
+                isNavActive(item.view) ? 'text-xam-teal underline decoration-xam-lime' : 'text-xam-dark hover:text-xam-teal'
+              }`}
             >
-              USD
+              {item.label}
             </button>
-            <button 
-              onClick={() => setCurrency('ARS')}
-              className={`px-3 py-1 rounded-full text-[9px] font-black transition-all ${currency === 'ARS' ? 'bg-xam-teal text-white shadow-sm' : 'text-xam-teal/60 hover:text-xam-teal'}`}
-            >
-              ARS
-            </button>
-          </div>
-          <button 
-            onClick={() => setIsCartOpen(true)}
-            className="group relative h-10 w-10 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-all active:scale-95 shadow-sm"
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
+          <div className="hidden sm:block">{currencyToggle()}</div>
+
+          <button
+            type="button"
+            onClick={() => goToCollection('Todos', true)}
+            aria-label="Buscar productos"
+            className="h-11 w-11 flex items-center justify-center rounded-full text-xam-dark hover:text-xam-teal hover:bg-xam-teal/10 transition-colors"
           >
-            <ShoppingCart size={18} />
-            {cart.length > 0 && (
-              <motion.span 
-                initial={{ scale: 0 }}
-                animate={{ 
-                  scale: 1,
-                  opacity: [0.7, 1, 0.7]
-                }}
-                transition={{
-                  opacity: {
-                    repeat: Infinity,
-                    duration: 2,
-                    ease: "easeInOut"
-                  }
-                }}
-                className="absolute -top-1 -right-1 bg-xam-lime text-xam-dark text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-sm"
-              >
-                {cart.length}
-              </motion.span>
-            )}
+            <Search size={20} aria-hidden="true" />
           </button>
-          
-          {/* Perfil / Ingresar Button */}
+
           {currentUser ? (
-            <button 
-              onClick={() => setCurrentView('profile')}
-              className="hidden sm:inline-block px-4 py-2 bg-xam-teal/5 border border-xam-teal/10 hover:bg-xam-teal/10 rounded-full text-[9px] font-black text-xam-teal uppercase tracking-widest transition-all cursor-pointer"
+            <button
+              type="button"
+              onClick={() => goTo('profile')}
+              className="hidden sm:inline-flex items-center min-h-10 px-4 bg-xam-teal/5 border border-xam-teal/15 hover:bg-xam-teal/10 rounded-full label-caps text-xam-teal transition-colors"
             >
-              Hola, {(currentUser.displayName || currentUser.email || 'Usuario').split(' ')[0]}
+              Hola, {firstName}
             </button>
           ) : (
-            <button 
-              onClick={() => setCurrentView('login')}
-              className="hidden sm:inline-block px-6 py-2 border-2 border-xam-teal hover:bg-xam-teal hover:text-white rounded-full text-[9px] font-black uppercase tracking-widest transition-all cursor-pointer"
+            <button
+              type="button"
+              onClick={() => goTo('login')}
+              className="hidden sm:inline-flex items-center min-h-10 px-5 border-2 border-xam-teal text-xam-teal hover:bg-xam-teal hover:text-white rounded-full label-caps transition-colors"
             >
               Ingresar
             </button>
           )}
 
-          <Search size={20} className="cursor-pointer hover:text-xam-teal transition-colors" />
-          <button onClick={() => setIsMenuOpen(true)}>
-            <Menu size={24} className="md:hidden cursor-pointer" />
+          <button
+            type="button"
+            onClick={() => setIsCartOpen(true)}
+            aria-label={cart.length > 0 ? `Abrir carrito, ${cart.length} ${cart.length === 1 ? 'producto' : 'productos'}` : 'Abrir carrito'}
+            className="relative h-11 w-11 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-colors active:scale-95 shadow-sm"
+          >
+            <ShoppingCart size={18} aria-hidden="true" />
+            {cart.length > 0 && (
+              <motion.span
+                key={cart.length}
+                initial={{ scale: 0.4 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+                aria-hidden="true"
+                className="absolute -top-1 -right-1 bg-xam-lime text-xam-dark text-xs font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center shadow-sm tabular-nums"
+              >
+                {cart.length}
+              </motion.span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen(true)}
+            aria-label="Abrir menú"
+            aria-expanded={isMenuOpen}
+            className="lg:hidden h-11 w-11 flex items-center justify-center rounded-full text-xam-dark hover:bg-xam-teal/10"
+          >
+            <Menu size={24} aria-hidden="true" />
           </button>
         </div>
-      </motion.nav>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div 
-            initial={{ opacity: 0, x: '-100%' }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: '-100%' }}
-            className="fixed inset-0 z-[100] bg-xam-teal text-xam-cream flex flex-col p-12"
-          >
-            <div className="flex justify-between items-center mb-16">
-              <img src="/images/logo-icon-white.webp" alt="XamWell" className="h-10 w-auto" referrerPolicy="no-referrer" />
-              <button onClick={() => setIsMenuOpen(false)}>
-                <X size={32} />
-              </button>
-            </div>
-            <nav className="flex flex-col gap-8 text-4xl font-black font-sans uppercase tracking-tighter">
-              <button 
-                onClick={() => {
-                  setCurrentView('collection');
-                  setIsMenuOpen(false);
-                }}
-                className={`text-left font-sans font-black uppercase tracking-tighter ${currentView === 'collection' ? 'text-xam-lime' : 'text-xam-dark'}`}
-              >
-                Colección
-              </button>
-              <button 
-                onClick={() => {
-                  setCurrentView('custom');
-                  setIsMenuOpen(false);
-                }}
-                className={`text-left font-sans font-black uppercase tracking-tighter ${currentView === 'custom' ? 'text-xam-lime' : 'text-xam-dark'}`}
-              >
-                Diseño a Medida
-              </button>
-              <button 
-                onClick={() => {
-                  setCurrentView('archive');
-                  setIsMenuOpen(false);
-                }}
-                className={`text-left font-sans font-black uppercase tracking-tighter ${currentView === 'archive' ? 'text-xam-lime' : 'text-xam-dark'}`}
-              >
-                Archivo
-              </button>
-              <button 
-                onClick={() => {
-                  setCurrentView('process');
-                  setIsMenuOpen(false);
-                }}
-                className={`text-left font-sans font-black uppercase tracking-tighter ${currentView === 'process' ? 'text-xam-lime' : 'text-xam-dark'}`}
-              >
-                Proceso
-              </button>
-
-              {currentUser ? (
-                <button 
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    setCurrentView('profile');
-                  }}
-                  className="text-left font-sans font-black uppercase tracking-tighter text-xam-lime mt-8 border-t border-white/10 pt-8"
-                >
-                  Hola, {(currentUser.displayName || currentUser.email || 'Usuario').split(' ')[0]} (Perfil)
-                </button>
-              ) : (
-                <button 
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    setCurrentView('login');
-                  }}
-                  className="text-left font-sans font-black uppercase tracking-tighter text-white mt-8 border-t border-white/10 pt-8 hover:text-xam-lime transition-colors"
-                >
-                  Ingresar
-                </button>
-              )}
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </motion.header>
 
       <main className="flex-1 relative">
         {selectedProduct ? (
-          <ProductDetailView 
-            product={selectedProduct} 
-            onBack={() => setSelectedProduct(null)} 
-            addToCart={addToCart} 
-            formatPrice={formatPrice} 
+          <ProductDetailView
+            product={selectedProduct}
+            onBack={() => setSelectedProduct(null)}
+            addToCart={addToCart}
+            formatPrice={formatPrice}
             onSelectProduct={(p) => setSelectedProduct(p)}
             currentUser={currentUser}
             onOpenAuthModal={() => setCurrentView('login')}
           />
         ) : currentView === 'home' ? (
           <>
-            {/* Hero Section */}
-            <motion.section 
-              ref={heroRef}
-              initial={{ opacity: 0 }}
-              animate={!isLoading ? { opacity: 1 } : {}}
-              transition={{ duration: 1 }}
-              className="grid grid-cols-1 lg:grid-cols-12 border-b grid-line h-auto lg:min-h-[calc(100vh-80px)]"
-            >
-              <div className="lg:col-span-7 p-8 md:p-16 flex flex-col justify-between border-r grid-line relative overflow-hidden">
-                {/* Grid Pattern Background */}
-                <div className="absolute inset-0 opacity-[0.03] pointer-events-none" 
-                     style={{ backgroundImage: 'linear-gradient(#005b59 1px, transparent 1px), linear-gradient(90deg, #005b59 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
-                
-                <motion.div 
-                  initial={{ opacity: 0, x: -50 }}
-                  animate={!isLoading ? { opacity: 1, x: 0 } : {}}
-                  transition={{ duration: 1, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-8 mb-12 relative z-10"
+            {/* Hero */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 border-b grid-line lg:min-h-[calc(100svh-5rem)]">
+              <div className="lg:col-span-7 relative overflow-hidden border-b lg:border-b-0 lg:border-r grid-line px-6 pt-12 pb-10 md:px-16 md:py-16 flex flex-col justify-center gap-10 md:gap-14">
+                <div
+                  className="absolute inset-0 opacity-[0.04] pointer-events-none"
+                  aria-hidden="true"
+                  style={{ backgroundImage: 'linear-gradient(var(--color-xam-teal) 1px, transparent 1px), linear-gradient(90deg, var(--color-xam-teal) 1px, transparent 1px)', backgroundSize: '40px 40px' }}
+                />
+
+                <p
+                  aria-hidden="true"
+                  className="hidden lg:block absolute left-5 bottom-16 rotate-180 [writing-mode:vertical-rl] label-caps tracking-[0.3em] text-xam-muted"
                 >
-                  <div className="inline-block px-3 py-1 bg-xam-lime text-xam-dark text-[10px] font-black uppercase tracking-[0.15em] rounded">
-                    Nuevo Lanzamiento: Serie 01
-                  </div>
-                  <h1 className="text-6xl md:text-8xl xl:text-9xl font-black leading-[1.05] lg:leading-[1.05] tracking-normal text-xam-teal">
-                    CREA SIN<br/>
-                    LÍMITES
-                    <span className="font-serif text-4xl md:text-6xl font-light block mt-6 text-xam-dark normal-case">
-                      Al alcance de tus manos
-                    </span>
+                  Diseñado en Argentina • XamWell 2026
+                </p>
+
+                <motion.div
+                  initial={{ opacity: 0, x: -40 }}
+                  animate={!isLoading ? { opacity: 1, x: 0 } : {}}
+                  transition={{ duration: 1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative z-10 max-w-2xl"
+                >
+                  <h1 className="font-black uppercase text-xam-teal leading-[0.92] tracking-[-0.02em] text-[clamp(3.25rem,8vw,6rem)]">
+                    Crea sin<br />límites
                   </h1>
-                  <p className="max-w-md text-lg leading-relaxed opacity-80 font-bold">
-                    Hacemos impresiones de calidad. 
-                    Es plástico con forma de cosas. De nada, sociedad.
+                  <p className="font-serif text-xam-dark text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.05] mt-4 md:mt-6">
+                    Al alcance de tus manos
                   </p>
-                  <div className="flex flex-wrap gap-4 pt-6">
-                    <button 
-                      onClick={() => setCurrentView('collection')}
-                      className="bg-xam-teal text-white px-10 py-5 rounded-full font-black text-sm uppercase tracking-widest hover:bg-xam-dark transition-colors flex items-center justify-center gap-2 group whitespace-nowrap min-w-fit"
+                  <p className="mt-6 md:mt-8 max-w-[33rem] text-base md:text-lg leading-relaxed font-medium text-xam-dark">
+                    Llaveros y figuras impresos en 3D, a pedido y en Argentina. Plástico con forma de cosas que vas a querer tener.
+                  </p>
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 pt-8 md:pt-10">
+                    <button
+                      type="button"
+                      onClick={() => goToCollection()}
+                      className="group inline-flex items-center justify-center gap-3 min-h-14 px-8 rounded-full bg-xam-teal text-white text-sm font-black uppercase tracking-[0.14em] hover:bg-xam-dark transition-colors"
                     >
-                      EXPLORAR COLECCIÓN
-                      <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                      Explorar colección
+                      <ArrowRight size={18} aria-hidden="true" className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
                     </button>
-                    <button 
-                      onClick={() => setCurrentView('custom')}
-                      className="border-2 border-xam-teal text-xam-teal px-10 py-5 rounded-full font-black text-sm uppercase tracking-widest hover:bg-xam-teal hover:text-white transition-all whitespace-nowrap min-w-fit"
+                    <button
+                      type="button"
+                      onClick={() => goTo('custom')}
+                      className="inline-flex items-center justify-center min-h-14 px-8 rounded-full border-2 border-xam-teal text-xam-teal text-sm font-black uppercase tracking-[0.14em] hover:bg-xam-teal hover:text-white transition-colors"
                     >
-                      DISEÑO PERSONALIZADO
+                      Diseño personalizado
                     </button>
                   </div>
                 </motion.div>
 
-                <div className="flex items-center gap-8 pt-12">
-                  <div className="flex -space-x-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className={`w-12 h-12 rounded-full border-4 border-xam-cream ${i === 1 ? 'bg-xam-stone' : i === 2 ? 'bg-xam-teal' : 'bg-xam-yellow'}`} />
+                <div className="relative z-10 flex items-center gap-4">
+                  <div className="flex -space-x-3" aria-hidden="true">
+                    {FEATURED_PICKS.slice(0, 3).map((p) => (
+                      <div key={p.id} className={`w-11 h-11 rounded-full border-[3px] border-xam-cream overflow-hidden ${p.color}`}>
+                        <img src={p.image} alt="" loading="lazy" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      </div>
                     ))}
                   </div>
-                  <div className="text-[11px] uppercase tracking-wider font-black">
-                    Únete a +2,400 coleccionistas<br/>
-                    <button 
-                      onClick={() => setCurrentView('archive')}
-                      className="opacity-60 underline cursor-pointer hover:opacity-100 transition-opacity uppercase tracking-widest text-[9px]"
+                  <div className="space-y-1">
+                    <p className="label-caps text-xam-dark">Únete a +2,400 coleccionistas</p>
+                    <button
+                      type="button"
+                      onClick={() => goTo('archive')}
+                      className="text-xs font-bold text-xam-muted underline underline-offset-4 hover:text-xam-teal transition-colors"
                     >
                       Ver el archivo de la comunidad
                     </button>
                   </div>
                 </div>
-                
-                <div className="absolute bottom-1/4 left-0 lg:ml-[-180px] transform -rotate-90 origin-center text-[10px] uppercase tracking-[0.4em] font-black opacity-40 hidden lg:block whitespace-nowrap">
-                  DISEÑADO EN ARGENTINA • XAMWELL 2026
-                </div>
               </div>
 
-              <div className="lg:col-span-5 bg-white/30 flex flex-col min-h-[600px]">
-                <div className="flex-1 p-6 md:p-8 grid grid-cols-2 gap-4 h-full">
-                  {PRODUCTS.slice(0, 4).map((product, idx) => (
+              <div className="lg:col-span-5 bg-white/40 flex flex-col">
+                <h2 className="sr-only">Piezas destacadas</h2>
+                <div className="flex-1 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-2 content-center gap-3 md:gap-4 p-4 md:p-8">
+                  {HERO_PICKS.map((product, idx) => (
                     <motion.div
                       key={product.id}
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 0.1 * idx }}
-                      onClick={() => setSelectedProduct(product)}
-                      className={`relative group cursor-pointer border grid-line rounded-[2.5rem] p-5 flex flex-col overflow-hidden transition-all hover:shadow-2xl ${idx === 3 ? 'bg-xam-dark text-white' : 'bg-white'}`}
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={!isLoading ? { opacity: 1, y: 0 } : {}}
+                      transition={{ duration: 0.7, delay: 0.45 + 0.08 * idx, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <div className={`w-full aspect-square rounded-[1.5rem] relative overflow-hidden flex items-center justify-center transition-transform duration-500 group-hover:scale-90 ${product.color} ${idx === 3 ? 'bg-white/10' : ''} grain z-0`}>
-                        <ProductImage 
-                          src={product.image} 
-                          alt={product.name} 
-                          emoji={product.emoji} 
-                          color={product.color} 
-                        />
-                        <div className="absolute inset-0 bg-xam-dark/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      </div>
-
-                      <div className="relative flex-grow flex flex-col justify-end min-h-[80px]">
-                        <div className="w-full transition-all duration-500 ease-out group-hover:-translate-y-12 z-10 text-center">
-                          <h3 className={`font-black uppercase text-[10px] md:text-xs tracking-tight leading-tight mb-1 ${idx === 3 ? 'text-white' : 'text-xam-dark'}`}>
-                            {product.name}
-                          </h3>
-                          <p className={`text-[10px] md:text-xs font-black ${idx === 3 ? 'text-xam-lime' : 'text-xam-teal'}`}>
-                            {formatPrice(product.price)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <button 
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          addToCart(product);
-                        }}
-                        className="absolute bottom-0 left-0 w-full h-14 bg-[#FFFF00] flex items-center justify-center gap-2 transition-transform duration-500 ease-out translate-y-full group-hover:translate-y-0 z-20 shadow-[0_-4px_20px_rgba(255,255,0,0.3)]"
-                      >
-                        <ShoppingCart size={14} className="text-xam-dark" />
-                        <span className="font-black text-[9px] uppercase tracking-widest text-xam-dark">Añadir</span>
-                      </button>
+                      <ProductCard
+                        product={product}
+                        price={formatPrice(product.price)}
+                        onOpen={() => setSelectedProduct(product)}
+                        onAdd={() => addToCart(product)}
+                        dark={idx === 3}
+                        compact
+                        eager
+                      />
                     </motion.div>
                   ))}
                 </div>
-                
-                <div className="h-24 border-t grid-line flex items-center justify-between px-8 bg-xam-dark text-white shrink-0">
-                  <div className="text-[10px] uppercase tracking-[0.2em] font-black opacity-60">Fibra PLA Sostenible</div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-xam-lime animate-pulse shadow-[0_0_8px_rgba(156,238,140,0.6)]" />
-                    <div className="text-[10px] uppercase tracking-[0.15em] font-black">
-                      Estado: <span className="text-xam-lime">ACTIVO</span>
-                    </div>
-                  </div>
+
+                <div className="surface-dark min-h-16 border-t grid-line flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-1 sm:gap-4 px-6 md:px-8 py-4 bg-xam-dark text-xam-cream shrink-0">
+                  <p className="label-caps text-xam-mist">Fibra PLA sostenible</p>
+                  <p className="label-caps">
+                    Desde <span className="text-xam-lime tabular-nums">{formatPrice(MIN_PRICE)}</span>
+                  </p>
                 </div>
               </div>
-            </motion.section>
+            </section>
 
-            <motion.section 
-              ref={collectionRef}
-              viewport={{ amount: 0.3 }}
-              onViewportEnter={() => setIsCollectionVisible(true)}
-              onViewportLeave={(entry) => {
-                // Si el elemento sale por abajo (scrolling UP), ocultamos el HUD
-                if (entry && entry.boundingClientRect.top > 0) {
-                  setIsCollectionVisible(false);
-                }
-              }}
-              className="px-6 md:px-12 py-24 bg-xam-cream overflow-visible border-b grid-line relative z-0"
-            >
-              <motion.div 
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ amount: 0.1, once: true }}
-                className="max-w-7xl mx-auto"
-              >
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-12 mb-20">
-                  <div className="space-y-6">
-                    <h2 className="text-5xl md:text-7xl font-black tracking-tighter text-xam-teal">
-                      LA COLECCIÓN<br/>
-                      <span className="font-serif font-light text-xam-dark text-4xl md:text-5xl block mt-2">Archivo 2026</span>
+            {/* Colección curada */}
+            <section aria-labelledby="home-collection-title" className="px-6 md:px-12 py-20 md:py-28 border-b grid-line">
+              <div className="max-w-7xl mx-auto">
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 lg:gap-12 mb-10 md:mb-14">
+                  <div>
+                    <h2 id="home-collection-title" className="font-black uppercase text-xam-teal leading-[0.95] tracking-[-0.02em] text-[clamp(2.75rem,6vw,4.5rem)]">
+                      La colección
                     </h2>
-                    <p className="max-w-md opacity-70 text-[11px] font-black uppercase tracking-[0.2em]">
+                    <p className="font-serif text-xam-dark text-[clamp(1.75rem,3vw,2.75rem)] leading-tight mt-2">
+                      Selección de temporada
+                    </p>
+                    <p className="mt-5 max-w-md text-base font-medium leading-relaxed text-xam-muted">
                       Cada pieza se imprime bajo demanda usando polímeros reciclados.
                     </p>
                   </div>
-                <div className="flex flex-wrap gap-2 md:gap-4">
-                  {categories.map(cat => (
-                    <button 
-                      key={cat} 
-                      onClick={() => setActiveCategory(cat)}
-                      className={`text-[10px] font-black uppercase tracking-widest px-6 md:px-8 py-3 transition-all rounded-full border-2 whitespace-nowrap min-w-fit ${
-                        activeCategory === cat 
-                          ? 'bg-xam-teal text-white border-xam-teal shadow-lg shadow-xam-teal/20' 
-                          : 'border-xam-teal/10 text-xam-teal/60 hover:border-xam-teal/30'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-              </div>
 
-              <div className="relative overflow-hidden min-h-[500px] md:min-h-[600px]">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div 
-                    key={collectionPage + activeCategory}
-                    initial={{ opacity: 0, y: 50 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -50 }}
-                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10"
+                  <div
+                    role="group"
+                    aria-label="Filtrar por categoría"
+                    className="-mx-6 px-6 md:mx-0 md:px-0 flex gap-2 overflow-x-auto no-scrollbar lg:flex-wrap lg:justify-end lg:max-w-xl"
                   >
-                    {visibleProducts.map((product) => (
-                      <motion.div 
-                        key={product.id}
-                        layout
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        onClick={() => setSelectedProduct(product)}
-                        className="group cursor-pointer"
-                      >
-                        <div className="relative h-full bg-white rounded-[3.5rem] p-6 md:p-8 flex flex-col border-2 border-transparent hover:border-xam-yellow/20 transition-all shadow-sm hover:shadow-2xl overflow-hidden group">
-                          <div className="flex justify-between items-start mb-4 z-20">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-xam-teal/40">{product.category}</span>
-                          </div>
-                          
-                          {/* Contenedor de Imagen */}
-                          <div className={`w-full aspect-square rounded-[2.5rem] ${product.color} mb-6 flex items-center justify-center transition-transform duration-500 group-hover:scale-90 shadow-lg relative overflow-hidden grain z-0`}>
-                            <ProductImage 
-                              src={product.image} 
-                              alt={product.name} 
-                              emoji={product.emoji} 
-                              color={product.color} 
-                            />
-                            <div className="absolute inset-0 bg-xam-dark/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                          </div>
-
-                          {/* Área de Contenido */}
-                          <div className="relative flex-grow flex flex-col items-center justify-end h-32">
-                            <div className="w-full transition-all duration-500 ease-out group-hover:-translate-y-14 z-10 text-center">
-                              <h3 className="text-sm md:text-base font-black uppercase tracking-tight text-xam-dark leading-tight mb-1">
-                                {product.name}
-                              </h3>
-                              <div className="text-xam-teal font-black text-xs md:text-sm">
-                                {formatPrice(product.price)}
-                              </div>
-                              <p className="text-[10px] opacity-60 font-bold px-2 mt-2 leading-tight text-center line-clamp-2 transition-opacity duration-300 group-hover:opacity-0">
-                                {product.description}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Barra Amarilla */}
-                          <button 
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              addToCart(product);
-                            }}
-                            className="absolute bottom-0 left-0 w-full h-16 bg-[#FFFF00] flex items-center justify-center gap-3 transition-transform duration-500 ease-out translate-y-full group-hover:translate-y-0 z-20"
-                          >
-                            <ShoppingCart size={18} className="text-xam-dark" />
-                            <span className="font-black text-[10px] uppercase tracking-widest text-xam-dark">Añadir al carrito</span>
-                          </button>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="mt-20 flex flex-col items-center gap-10">
-                  {/* Indicadores de página */}
-                  <div className="flex gap-4">
-                    {[...Array(totalPages)].map((_, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setCollectionPage(i)}
-                        className={`w-3 h-3 rounded-full transition-all duration-500 ${collectionPage === i ? 'w-10 bg-xam-teal' : 'bg-xam-teal/20'}`}
-                      />
-                    ))}
-                  </div>
-
-                  <div ref={footerButtonRef} className="w-full max-w-4xl mx-auto px-4">
-                    <motion.div
-                      layout
-                      onViewportEnter={() => setIsFooterReached(true)}
-                      onViewportLeave={(entry) => {
-                        if (entry && entry.boundingClientRect.top > 0) {
-                          setIsFooterReached(false);
-                        }
-                      }}
-                      viewport={{ amount: "all" }}
-                      className="flex flex-col sm:flex-row gap-4 w-full"
-                    >
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {collectionPage > 0 && (
-                          <motion.button 
-                            key="prev-button"
-                            layout
-                            initial={{ opacity: 0, scale: 0.9, x: -20 }}
-                            animate={{ opacity: 1, scale: 1, x: 0 }}
-                            exit={{ opacity: 0, scale: 0.9, x: -20 }}
-                            whileHover={{ y: -4, backgroundColor: "rgba(255, 255, 255, 1)" }}
-                            whileTap={{ scale: 0.98 }}
-                            transition={{ 
-                              layout: { duration: 0.4, ease: [0.23, 1, 0.32, 1] },
-                              opacity: { duration: 0.3 },
-                              y: { duration: 0.2 }
-                            }}
-                            onClick={() => setCollectionPage(prev => prev - 1)}
-                            className="flex-1 group flex flex-col items-center gap-4 py-8 px-12 rounded-[2.5rem] border-2 border-xam-teal/10 hover:border-xam-teal/30 bg-white shadow-sm hover:shadow-xl transition-all overflow-hidden"
-                          >
-                            <motion.span 
-                              layout="position"
-                              className="text-[10px] font-black uppercase tracking-[0.4em] text-xam-teal/60 group-hover:text-xam-teal transition-colors whitespace-nowrap"
-                            >
-                              Anterior
-                            </motion.span>
-                            <motion.div
-                              layout="position"
-                              animate={{ y: [0, -4, 0] }}
-                              transition={{ repeat: Infinity, duration: 2.5, ease: "easeInOut" }}
-                              className="w-10 h-10 rounded-full bg-xam-dark flex items-center justify-center text-white shrink-0 shadow-lg"
-                            >
-                              <ChevronUp size={20} />
-                            </motion.div>
-                          </motion.button>
-                        )}
-                      </AnimatePresence>
-                      
-                      <motion.button 
-                        key="next-button"
-                        layout
-                        whileHover={{ y: -4, backgroundColor: "rgba(255, 255, 255, 1)" }}
-                        whileTap={{ scale: 0.98 }}
-                        transition={{ 
-                          layout: { duration: 0.4, ease: [0.23, 1, 0.32, 1] },
-                          y: { duration: 0.2 }
-                        }}
-                        onClick={nextPage}
-                        className="flex-[2] group flex flex-col items-center gap-4 py-8 px-12 rounded-[2.5rem] border-2 border-xam-teal/10 hover:border-xam-teal/30 bg-white shadow-sm hover:shadow-xl transition-all"
-                      >
-                        <motion.span 
-                          layout="position"
-                          className="text-[10px] font-black uppercase tracking-[0.4em] text-xam-teal/60 group-hover:text-xam-teal transition-colors"
+                    {[FEATURED, ...categories].map((cat) => {
+                      const isActive = activeCategory === cat;
+                      const count = cat === FEATURED ? null : categoryCounts.get(cat);
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => setActiveCategory(cat)}
+                          className={`shrink-0 inline-flex items-center gap-2 min-h-11 px-5 rounded-full border-2 label-caps transition-colors ${
+                            isActive
+                              ? 'bg-xam-teal text-white border-xam-teal'
+                              : 'border-xam-teal/15 text-xam-teal hover:border-xam-teal/40 hover:bg-white'
+                          }`}
                         >
-                          {collectionPage === totalPages - 1 ? 'Volver al Inicio' : `Siguiente (${filteredProducts.length - (collectionPage + 1) * ITEMS_PER_PAGE} más)`}
-                        </motion.span>
-                        <motion.div
-                          layout="position"
-                          animate={{ 
-                            y: [0, 4, 0],
-                            rotate: collectionPage === totalPages - 1 ? 180 : 0
-                          }}
-                          transition={{ 
-                            y: { repeat: Infinity, duration: 2.5, ease: "easeInOut" },
-                            rotate: { duration: 0.4, ease: [0.23, 1, 0.32, 1] }
-                          }}
-                          className="w-10 h-10 rounded-full bg-xam-teal flex items-center justify-center text-white shadow-lg"
-                        >
-                          <ChevronDown size={20} />
-                        </motion.div>
-                      </motion.button>
-                    </motion.div>
+                          {cat}
+                          {count !== null && (
+                            <span className={`tabular-nums tracking-normal ${isActive ? 'text-xam-lime' : 'text-xam-muted'}`}>{count}</span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              )}
-              </motion.div>
-            </motion.section>
-        </>
-      ) : currentView === 'collection' ? (
-          <CollectionView 
-            addToCart={addToCart} 
-            formatPrice={formatPrice} 
-            onSelectProduct={(p) => setSelectedProduct(p)}
-          />
+
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.ul
+                    key={activeCategory}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 lg:gap-6"
+                  >
+                    {homeProducts.map((product) => (
+                      <li key={product.id}>
+                        <ProductCard
+                          product={product}
+                          price={formatPrice(product.price)}
+                          onOpen={() => setSelectedProduct(product)}
+                          onAdd={() => addToCart(product)}
+                        />
+                      </li>
+                    ))}
+                  </motion.ul>
+                </AnimatePresence>
+
+                <div className="mt-12 md:mt-16 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => goToCollection(handoffCategory)}
+                    className="group w-full sm:w-auto inline-flex items-center justify-center gap-3 min-h-14 px-6 sm:px-8 rounded-full border-2 border-xam-teal text-xam-teal text-xs sm:text-sm font-black uppercase tracking-[0.1em] sm:tracking-[0.14em] hover:bg-xam-teal hover:text-white transition-colors"
+                  >
+                    {handoffLabel}
+                    <ArrowRight size={18} aria-hidden="true" className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+                  </button>
+                </div>
+              </div>
+            </section>
+          </>
+        ) : currentView === 'collection' ? (
+          // El key remonta la vista cuando cambia la categoría de entrada o el foco del buscador.
+          <div key={`${collectionCategory}-${focusCollectionSearch}`} className="contents">
+            <CollectionView
+              initialCategory={collectionCategory}
+              autoFocusSearch={focusCollectionSearch}
+              addToCart={addToCart}
+              formatPrice={formatPrice}
+              onSelectProduct={(p) => setSelectedProduct(p)}
+            />
+          </div>
         ) : currentView === 'login' ? (
-          <LoginView 
+          <LoginView
             onSuccess={(user) => {
               setCurrentUser(user);
               dbService.getUserOrders(user.uid).then(setUserOrders).catch(console.error);
@@ -851,7 +754,7 @@ export default function App() {
           />
         ) : currentView === 'profile' ? (
           currentUser ? (
-            <ProfileView 
+            <ProfileView
               currentUser={currentUser}
               orders={userOrders}
               onLogout={() => {
@@ -864,7 +767,7 @@ export default function App() {
               onBack={() => setCurrentView('collection')}
             />
           ) : (
-            <LoginView 
+            <LoginView
               onSuccess={(user) => {
                 setCurrentUser(user);
                 dbService.getUserOrders(user.uid).then(setUserOrders).catch(console.error);
@@ -874,7 +777,7 @@ export default function App() {
             />
           )
         ) : currentView === 'checkout' ? (
-          <CheckoutView 
+          <CheckoutView
             cart={cart}
             total={cartTotal}
             dolarBlue={DOLAR_BLUE}
@@ -888,7 +791,7 @@ export default function App() {
             }}
           />
         ) : currentView === 'mock-payment' ? (
-          <MockPaymentView 
+          <MockPaymentView
             cart={cart}
             total={cartTotal}
             formatPrice={formatPrice}
@@ -906,162 +809,246 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer ref={footerRef} className="bg-xam-dark text-xam-cream p-12 md:p-24">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-16">
-          <div className="lg:col-span-6 space-y-4">
-            <div className="flex items-center gap-4 opacity-70">
-              <img 
-                src="/images/logo-icon-white.webp" 
-                alt="XamWell Icon" 
-                className="h-8 md:h-12 w-auto" 
-                referrerPolicy="no-referrer" 
+      <footer className="surface-dark bg-xam-dark text-xam-cream px-6 py-16 md:p-24">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-16">
+          <div className="lg:col-span-6 space-y-5">
+            <div className="flex items-center gap-4">
+              <img
+                src="/images/logo-icon-white.webp"
+                alt=""
+                className="h-9 md:h-12 w-auto"
+                referrerPolicy="no-referrer"
               />
-              <img 
-                src="/images/logo-text-white.webp" 
-                alt="XamWell Logo" 
-                className="h-5 md:h-8 w-auto" 
-                referrerPolicy="no-referrer" 
+              <img
+                src="/images/logo-text-white.webp"
+                alt="XamWell"
+                className="h-5 md:h-8 w-auto"
+                referrerPolicy="no-referrer"
               />
             </div>
-            
-            <div className="max-w-[180px] md:max-w-[240px] h-px bg-xam-cream/10" />
 
-            <div className="max-w-[180px] md:max-w-[240px] space-y-0.5">
-              <p className="text-sm md:text-lg font-serif opacity-30 italic leading-none flex justify-between">
+            <div className="max-w-[200px] md:max-w-[240px] h-px bg-xam-cream/15" />
+
+            <div className="max-w-[200px] md:max-w-[240px] space-y-1 text-xam-mist" lang="es">
+              <p className="text-base md:text-lg font-serif italic leading-none flex justify-between" aria-label="We like making things." lang="en">
                 {"We like making things.".split("").map((char, i) => (
-                  <span key={i}>{char === " " ? "\u00A0" : char}</span>
+                  <span key={i} aria-hidden="true">{char === " " ? " " : char}</span>
                 ))}
               </p>
-              <p className="text-sm md:text-lg font-serif opacity-30 italic leading-none flex justify-between">
+              <p className="text-base md:text-lg font-serif italic leading-none flex justify-between" aria-label="Nos gusta hacer cosas.">
                 {"Nos gusta hacer cosas.".split("").map((char, i) => (
-                  <span key={i}>{char === " " ? "\u00A0" : char}</span>
+                  <span key={i} aria-hidden="true">{char === " " ? " " : char}</span>
                 ))}
               </p>
-              <p className="text-[10px] md:text-xs font-sans opacity-20 leading-none flex justify-between tracking-tighter">
+              <p className="text-xs font-sans leading-none flex justify-between" aria-label="私たちは物を作るのが好きです。" lang="ja">
                 {"私たちは物を作るのが好きです。".split("").map((char, i) => (
-                  <span key={i}>{char}</span>
+                  <span key={i} aria-hidden="true">{char}</span>
                 ))}
               </p>
             </div>
 
-            <div className="max-w-[180px] md:max-w-[240px] h-px bg-xam-cream/10" />
+            <div className="max-w-[200px] md:max-w-[240px] h-px bg-xam-cream/15" />
 
-            <div className="flex gap-6 pt-2 opacity-50">
-              <a href="https://wa.me/5491122334455" target="_blank" rel="noreferrer" className="hover:text-xam-lime transition-colors">
-                <MessageCircle size={20} />
+            <div className="flex gap-2 -ml-3">
+              <a href="https://wa.me/5491122334455" target="_blank" rel="noreferrer" aria-label="WhatsApp" className="h-11 w-11 flex items-center justify-center rounded-full text-xam-mist hover:text-xam-lime transition-colors">
+                <MessageCircle size={20} aria-hidden="true" />
               </a>
-              <a href="https://instagram.com/xamwell.official" target="_blank" rel="noreferrer" className="hover:text-xam-lime transition-colors">
-                <Instagram size={20} />
+              <a href="https://instagram.com/xamwell.official" target="_blank" rel="noreferrer" aria-label="Instagram" className="h-11 w-11 flex items-center justify-center rounded-full text-xam-mist hover:text-xam-lime transition-colors">
+                <Instagram size={20} aria-hidden="true" />
               </a>
             </div>
           </div>
-          
+
           <div className="lg:col-span-6 grid grid-cols-2 gap-8 md:gap-16">
-            <div className="space-y-6">
-              <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-40">Empresa</h4>
-              <ul className="space-y-4 text-sm font-bold">
-                <li><button onClick={() => setCurrentView('collection')} className="hover:text-xam-lime transition-colors">Nuestra Historia</button></li>
-                <li><button onClick={() => setCurrentView('process')} className="hover:text-xam-lime transition-colors">Sostenibilidad</button></li>
-                <li><button onClick={() => setCurrentView('custom')} className="hover:text-xam-lime transition-colors">Contacto</button></li>
+            <nav aria-labelledby="footer-empresa" className="space-y-5">
+              <h2 id="footer-empresa" className="label-caps text-xam-mist">Empresa</h2>
+              <ul className="space-y-1 text-sm font-bold">
+                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Nuestra Historia</button></li>
+                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Sostenibilidad</button></li>
+                <li><button type="button" onClick={() => goTo('custom')} className="py-2 hover:text-xam-lime transition-colors">Contacto</button></li>
               </ul>
-            </div>
-            <div className="space-y-6">
-              <h4 className="text-[10px] font-bold uppercase tracking-[0.3em] opacity-40">Soporte</h4>
-              <ul className="space-y-4 text-sm font-bold">
-                <li><button onClick={() => setCurrentView('custom')} className="hover:text-xam-lime transition-colors">Seguimiento</button></li>
-                <li><button onClick={() => setCurrentView('collection')} className="hover:text-xam-lime transition-colors">Garantía</button></li>
-                <li><button onClick={() => setCurrentView('process')} className="hover:text-xam-lime transition-colors">Instrucciones</button></li>
+            </nav>
+            <nav aria-labelledby="footer-soporte" className="space-y-5">
+              <h2 id="footer-soporte" className="label-caps text-xam-mist">Soporte</h2>
+              <ul className="space-y-1 text-sm font-bold">
+                <li><button type="button" onClick={goToOrders} className="py-2 hover:text-xam-lime transition-colors">Seguimiento</button></li>
+                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Garantía</button></li>
+                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Instrucciones</button></li>
               </ul>
-            </div>
+            </nav>
           </div>
         </div>
-        
-        <div className="max-w-7xl mx-auto mt-24 pt-12 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-30">
+
+        <div className="max-w-7xl mx-auto mt-16 md:mt-24 pt-10 border-t border-xam-cream/10 flex flex-col md:flex-row justify-between items-center gap-6 text-center">
+          <p className="text-xs font-bold text-xam-mist">
             © XamWell Lab. Todos los derechos reservados.
-          </div>
-          <div className="text-[10px] font-black uppercase tracking-[0.4em] bg-xam-teal/30 px-6 py-2 rounded-full text-xam-lime">
-            Precisión Sobre Cantidad
-          </div>
+          </p>
+          <p className="label-caps tracking-[0.3em] bg-xam-teal/40 px-6 py-2.5 rounded-full text-xam-lime">
+            Precisión sobre cantidad
+          </p>
         </div>
       </footer>
 
       </div>
 
+      {/* Mobile Menu */}
+      <AnimatePresence>
+        {isMenuOpen && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menú"
+            initial={{ opacity: 0, x: '-100%' }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: '-100%' }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="surface-dark fixed inset-0 z-[100] bg-xam-teal text-xam-cream flex flex-col px-6 py-6 overflow-y-auto"
+          >
+            <div className="flex justify-between items-center mb-12">
+              <img src="/images/logo-icon-white.webp" alt="XamWell" className="h-10 w-auto" referrerPolicy="no-referrer" />
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen(false)}
+                aria-label="Cerrar menú"
+                className="h-12 w-12 flex items-center justify-center rounded-full hover:bg-xam-cream/10"
+              >
+                <X size={28} aria-hidden="true" />
+              </button>
+            </div>
+            <nav aria-label="Principal" className="flex flex-col gap-6 text-4xl font-black uppercase tracking-[-0.02em]">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.view}
+                  type="button"
+                  onClick={() => goTo(item.view)}
+                  aria-current={isNavActive(item.view) ? 'page' : undefined}
+                  className={`text-left ${isNavActive(item.view) ? 'text-xam-lime' : 'text-xam-cream'}`}
+                >
+                  {item.label}
+                </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => goTo(currentUser ? 'profile' : 'login')}
+                className="text-left text-2xl text-xam-lime mt-4 border-t border-xam-cream/15 pt-8"
+              >
+                {currentUser ? `Hola, ${firstName} (Perfil)` : 'Ingresar'}
+              </button>
+            </nav>
+            <div className="mt-auto pt-12 flex items-center justify-between gap-4">
+              <span className="label-caps text-xam-cream">Ver precios en</span>
+              {currencyToggle(true)}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+
       {/* Cart Panel */}
       <AnimatePresence>
         {isCartOpen && (
           <>
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsCartOpen(false)}
+              aria-hidden="true"
               className="fixed inset-0 bg-xam-dark/60 backdrop-blur-sm z-[60]"
             />
-            <motion.div 
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cart-title"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              transition={{ type: 'spring', damping: 30, stiffness: 260 }}
               className="fixed right-0 inset-y-0 w-full max-w-md bg-xam-cream z-[70] shadow-2xl flex flex-col overflow-hidden"
             >
-              <div className="p-8 border-b grid-line flex items-center justify-between bg-xam-cream shrink-0">
-                <h3 className="text-2xl font-extrabold tracking-tighter uppercase">Tu Pedido</h3>
-                <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-xam-stone/20 rounded-full transition-colors">
-                  <X />
+              <div className="px-6 md:px-8 h-20 border-b grid-line flex items-center justify-between bg-xam-cream shrink-0">
+                <h2 id="cart-title" className="text-2xl font-black tracking-[-0.02em] uppercase text-xam-dark">
+                  Tu pedido
+                  {cart.length > 0 && <span className="ml-2 text-base text-xam-muted tabular-nums">({cart.length})</span>}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setIsCartOpen(false)}
+                  aria-label="Cerrar carrito"
+                  autoFocus
+                  className="h-11 w-11 flex items-center justify-center hover:bg-xam-stone/40 rounded-full transition-colors"
+                >
+                  <X aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto min-h-0 p-8 space-y-6">
+              <div className="flex-1 overflow-y-auto min-h-0 px-6 md:px-8 py-6 space-y-3">
                 {cart.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
-                    <div className="text-6xl opacity-20">🛒</div>
-                    <p className="text-sm font-bold uppercase tracking-widest opacity-40">Tu carrito está vacío.</p>
+                  <div className="h-full flex flex-col items-center justify-center text-center gap-5">
+                    <div className="h-16 w-16 rounded-full bg-xam-teal/10 text-xam-teal flex items-center justify-center">
+                      <ShoppingCart size={26} aria-hidden="true" />
+                    </div>
+                    <p className="text-base font-bold text-xam-dark">Tu carrito está vacío.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCartOpen(false);
+                        goToCollection();
+                      }}
+                      className="inline-flex items-center gap-2 min-h-12 px-6 rounded-full bg-xam-teal text-white label-caps hover:bg-xam-dark transition-colors"
+                    >
+                      Ver la colección
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </button>
                   </div>
                 ) : (
-                  cart.map((item, i) => (
-                    <motion.div 
-                      layout
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      key={`${item.id}-${i}`} 
-                      onClick={() => {
-                        setSelectedProduct(item);
-                        setIsCartOpen(false);
-                      }}
-                      className="flex gap-4 items-center bg-white p-4 rounded-3xl group shadow-sm hover:shadow-md transition-all cursor-pointer"
-                    >
-                      <div className={`w-16 h-16 rounded-2xl ${item.color} flex items-center justify-center shadow-inner overflow-hidden`}>
-                        <ProductImage 
-                          src={item.image} 
-                          alt={item.name} 
-                          emoji={item.emoji} 
-                          color={item.color}
-                          className="p-1"
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-bold text-xam-dark">{item.name}</h4>
-                        <p className="text-xs text-xam-teal font-bold">{formatPrice(item.price)}</p>
-                      </div>
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); removeFromCart(i); }}
-                        className="p-2 text-red-500 hover:bg-red-50 rounded-full transition-colors opacity-0 group-hover:opacity-100"
+                  <ul className="space-y-3">
+                    {cart.map((item, i) => (
+                      <motion.li
+                        layout
+                        initial={{ opacity: 0, x: 20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        key={`${item.id}-${i}`}
+                        className="group flex items-center gap-2 bg-white p-3 rounded-3xl shadow-sm hover:shadow-md transition-shadow"
                       >
-                        <X size={16} />
-                      </button>
-                    </motion.div>
-                  ))
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedProduct(item);
+                            setIsCartOpen(false);
+                          }}
+                          className="flex flex-1 min-w-0 items-center gap-4 text-left rounded-2xl"
+                        >
+                          <div className={`w-16 h-16 shrink-0 rounded-2xl ${item.color} flex items-center justify-center overflow-hidden`}>
+                            <ProductImage src={item.image} alt="" emoji={item.emoji} className="p-1" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-xam-dark truncate">{item.name}</p>
+                            <p className="text-sm text-xam-teal font-bold tabular-nums">{formatPrice(item.price)}</p>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(i)}
+                          aria-label={`Quitar ${item.name} del carrito`}
+                          className="h-11 w-11 shrink-0 flex items-center justify-center text-red-700 hover:bg-red-50 rounded-full transition-opacity can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100"
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </motion.li>
+                    ))}
+                  </ul>
                 )}
               </div>
 
-              <div className="p-8 bg-white border-t grid-line space-y-6 shrink-0">
-                <div className="flex justify-between items-center text-xl font-extrabold tracking-tighter">
-                  <span>TOTAL</span>
-                  <span>{formatPrice(cartTotal)}</span>
+              <div className="px-6 md:px-8 py-6 bg-white border-t grid-line space-y-4 shrink-0">
+                <div className="flex justify-between items-center text-xl font-black tracking-[-0.02em] uppercase">
+                  <span>Total</span>
+                  <span className="tabular-nums">{formatPrice(cartTotal)}</span>
                 </div>
-                <button 
+                <button
+                  type="button"
                   disabled={cart.length === 0}
                   onClick={() => {
                     if (!currentUser) {
@@ -1073,18 +1060,20 @@ export default function App() {
                     setIsCartOpen(false);
                     setCurrentView('checkout');
                   }}
-                  className="w-full bg-xam-teal text-white py-6 rounded-full font-bold text-lg hover:bg-xam-dark disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-[0.98] shadow-lg shadow-xam-teal/20"
+                  className="w-full bg-xam-teal text-white min-h-16 rounded-full font-black text-base uppercase tracking-[0.12em] hover:bg-xam-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-[0.98] shadow-lg shadow-xam-teal/20"
                 >
-                  FINALIZAR COMPRA
+                  Finalizar compra
                 </button>
+                {!currentUser && cart.length > 0 && (
+                  <p className="text-xs font-medium text-center text-xam-muted">
+                    Te vamos a pedir que ingreses a tu cuenta para finalizar.
+                  </p>
+                )}
               </div>
             </motion.div>
           </>
         )}
       </AnimatePresence>
-
-
-    </>
+    </MotionConfig>
   );
 }
-

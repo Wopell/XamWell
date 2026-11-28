@@ -22,7 +22,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
   // Progress counter
   useEffect(() => {
     let startTimestamp: number | null = null;
-    const duration = 3500; // Slightly slower for better feel
+    const duration = 1200; // Breve: solo se ve una vez por sesión
 
     const step = (timestamp: number) => {
       if (!startTimestamp) startTimestamp = timestamp;
@@ -36,7 +36,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       } else {
         setTimeout(() => {
           onCompleteRef.current();
-        }, 600);
+        }, 250);
       }
     };
     requestAnimationFrame(step);
@@ -55,8 +55,10 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
   return (
     <motion.div
       className="fixed inset-0 z-[9999] bg-bg flex items-center justify-center overflow-hidden"
+      role="status"
+      aria-label="Cargando XamWell"
       exit={{ opacity: 0, scale: 1.05, filter: "blur(20px)" }}
-      transition={{ duration: 0.8, ease: [0.43, 0.13, 0.23, 0.96] }}
+      transition={{ duration: 0.6, ease: [0.43, 0.13, 0.23, 0.96] }}
     >
       {/* Brand Logo Corner */}
       <motion.div 
@@ -64,7 +66,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
         animate={{ opacity: 1 }}
         className="absolute top-8 right-8 md:top-12 md:right-12"
       >
-        <img src="/images/logo-icon-teal.webp" alt="Logo" className="w-10 h-10 opacity-20" />
+        <img src="/images/logo-icon-teal.webp" alt="" className="w-10 h-10 opacity-20" />
       </motion.div>
 
       {/* Scrolling List Container */}
@@ -83,7 +85,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
           {words.map((word, i) => (
             <div 
               key={i} 
-              className={`h-[60px] md:h-[100px] flex items-center justify-center gap-6 transition-all duration-1000 ease-out ${
+              className={`h-[60px] md:h-[100px] flex items-center justify-center gap-6 transition-all duration-500 ease-out ${
                 i === wordIndex ? 'opacity-100 scale-100 blur-0' : 'opacity-10 scale-90 blur-xl'
               }`}
             >
@@ -100,7 +102,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       {/* Bottom Metrics */}
       <div className="absolute bottom-12 left-8 right-8 md:left-12 md:right-12 flex justify-between items-end border-t border-xam-teal/5 pt-12">
         <div className="space-y-4">
-          <p className="text-[10px] text-xam-teal/40 uppercase tracking-[0.4em] font-bold">Lab System 0.1</p>
+          <p className="label-caps tracking-[0.3em] text-xam-muted">Lab System 0.1</p>
           <div className="flex gap-2">
             {[0, 1, 2, 3, 4, 5].map(i => (
               <motion.div 
@@ -122,7 +124,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
         </div>
         
         <div className="text-right">
-          <p className="text-[10px] text-xam-teal/40 uppercase tracking-[0.4em] font-bold mb-2">Syncing Resources</p>
+          <p className="label-caps tracking-[0.3em] text-xam-muted mb-2">Syncing Resources</p>
           <span className="text-5xl md:text-8xl font-display text-xam-teal/10 italic leading-none block">
             {Math.round(progress).toString().padStart(3, '0')}%
           </span>
