@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, Loader2, ArrowLeft, Key, Link as LinkIcon, Sparkles, CreditCard, Landmark, Wallet, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
+import { EASE_OUT } from '../lib/motion';
 
 interface CheckoutViewProps {
   cart: Product[];
@@ -111,8 +112,9 @@ export function CheckoutView({ cart, total, dolarBlue, formatPrice, onCancel, on
   return (
     <div className="min-h-[85vh] bg-xam-cream p-6 md:p-12 font-sans flex items-center justify-center">
       <motion.div 
-        initial={{ opacity: 0, y: 25 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
         className="w-full max-w-4xl bg-white rounded-[2.5rem] border border-xam-teal/5 shadow-2xl overflow-hidden flex flex-col md:flex-row grain"
       >
         
@@ -213,14 +215,14 @@ export function CheckoutView({ cart, total, dolarBlue, formatPrice, onCancel, on
                     value={token}
                     onChange={(e) => setToken(e.target.value)}
                     disabled={tokenLoading}
-                    className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-all"
+                    className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
                   />
                 </div>
 
                 <button 
                   type="submit"
                   disabled={tokenLoading || !token}
-                  className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2"
+                  className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-colors shadow-md flex items-center justify-center gap-2"
                 >
                   {tokenLoading ? (
                     <>

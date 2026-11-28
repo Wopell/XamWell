@@ -2,6 +2,7 @@ import React, { useState, FormEvent, DragEvent, useRef, useEffect } from 'react'
 import { motion } from 'motion/react';
 import { Instagram, MessageCircle, Send, Link as LinkIcon, FileText, User, Mail, MessageSquare, Upload, X, CheckCircle2 } from 'lucide-react';
 import { useForm, ValidationError } from '@formspree/react';
+import { EASE_OUT } from '../lib/motion';
 
 export function CustomDesignView() {
   const [formData, setFormData] = useState({
@@ -69,15 +70,15 @@ export function CustomDesignView() {
             <motion.div 
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45, ease: EASE_OUT }}
               className="inline-block px-4 py-1.5 bg-xam-teal text-xam-cream text-[10px] md:text-xs font-black uppercase tracking-[0.2em] rounded-full"
             >
               Servicio de Impresión 3D
             </motion.div>
             <motion.h1 
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.1 }}
+              transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.06 }}
               className="text-6xl md:text-9xl font-black tracking-tighter leading-none text-xam-teal"
             >
               DISEÑO <br />
@@ -86,7 +87,7 @@ export function CustomDesignView() {
             <motion.p 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
+              transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 }}
               className="text-lg md:text-2xl font-bold opacity-70 max-w-2xl leading-relaxed"
             >
               ¿Tienes un archivo STL o un proyecto en mente? Lo hacemos realidad con tecnología FDM de última generación y acabados profesionales.
@@ -112,7 +113,7 @@ export function CustomDesignView() {
                 href="https://instagram.com/xamwell.official" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="group p-8 bg-white border-2 border-transparent hover:border-xam-yellow/20 rounded-[3rem] shadow-sm hover:shadow-2xl transition-all space-y-6"
+                className="group p-8 bg-white border-2 border-transparent hover:border-xam-yellow/20 rounded-[3rem] shadow-sm hover:shadow-2xl transition-[border-color,box-shadow] duration-200 ease-[ease] space-y-6"
               >
                 <div className="w-16 h-16 bg-pink-50 text-pink-600 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-3 shadow-inner">
                   <Instagram size={32} />
@@ -130,7 +131,7 @@ export function CustomDesignView() {
                 href="https://wa.me/xamwell" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className="group p-8 bg-white border-2 border-transparent hover:border-xam-teal/10 rounded-[3rem] shadow-sm hover:shadow-2xl transition-all space-y-6"
+                className="group p-8 bg-white border-2 border-transparent hover:border-xam-teal/10 rounded-[3rem] shadow-sm hover:shadow-2xl transition-[border-color,box-shadow] duration-200 ease-[ease] space-y-6"
               >
                 <div className="w-16 h-16 bg-green-50 text-green-600 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 group-hover:rotate-3 shadow-inner">
                   <MessageCircle size={32} />
@@ -175,7 +176,7 @@ export function CustomDesignView() {
                     placeholder="Tu nombre..."
                     value={formData.name}
                     onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    className="w-full pl-14 pr-8 py-5 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-full text-sm font-bold transition-all outline-none placeholder:opacity-20"
+                    className="w-full pl-14 pr-8 py-5 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-full text-sm font-bold transition-colors outline-none placeholder:opacity-20"
                   />
                   <ValidationError prefix="Nombre" field="name" errors={state.errors} className="text-[10px] text-red-500 ml-6 mt-1 font-bold italic" />
                 </div>
@@ -192,7 +193,7 @@ export function CustomDesignView() {
                     placeholder="hola@ejemplo.com..."
                     value={formData.email}
                     onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full pl-14 pr-8 py-5 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-full text-sm font-bold transition-all outline-none placeholder:opacity-20"
+                    className="w-full pl-14 pr-8 py-5 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-full text-sm font-bold transition-colors outline-none placeholder:opacity-20"
                   />
                   <ValidationError prefix="Email" field="email" errors={state.errors} className="text-[10px] text-red-500 ml-6 mt-1 font-bold italic" />
                 </div>
@@ -209,7 +210,7 @@ export function CustomDesignView() {
                     placeholder="Cuéntanos los detalles de tu proyecto..."
                     value={formData.message}
                     onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
-                    className="w-full pl-14 pr-8 py-6 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-[2.5rem] text-sm font-bold transition-all outline-none resize-none placeholder:opacity-20"
+                    className="w-full pl-14 pr-8 py-6 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-[2.5rem] text-sm font-bold transition-colors outline-none resize-none placeholder:opacity-20"
                   />
                   <ValidationError prefix="Mensaje" field="message" errors={state.errors} className="text-[10px] text-red-500 ml-6 mt-1 font-bold italic" />
                 </div>
@@ -221,7 +222,7 @@ export function CustomDesignView() {
                   onDragOver={handleDragOver}
                   onDrop={handleDrop}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`relative group mt-2 cursor-pointer transition-all ${
+                  className={`relative group mt-2 cursor-pointer transition-[background-color,border-color,box-shadow] ${
                     formData.file ? 'bg-xam-teal/10 border-xam-teal border-solid' : 'bg-xam-teal/5 border-xam-teal/20 border-dashed'
                   } border-2 rounded-[2rem] p-6 text-center hover:bg-white hover:border-xam-teal hover:shadow-lg`}
                 >
@@ -295,7 +296,7 @@ export function CustomDesignView() {
               <button 
                 type="submit"
                 disabled={state.submitting || state.succeeded}
-                className={`w-full py-6 rounded-full font-black text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-3 shadow-xl ${
+                className={`w-full py-6 rounded-full font-black text-xs uppercase tracking-widest transition-[color,background-color,transform] ease-out flex items-center justify-center gap-3 shadow-xl ${
                   state.succeeded 
                     ? 'bg-xam-lime text-xam-dark scale-95' 
                     : state.submitting

@@ -153,7 +153,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                       placeholder="Tu nombre completo..."
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full pl-12 pr-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-full text-xs font-bold outline-none transition-all"
+                      className="w-full pl-12 pr-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-full text-xs font-bold outline-none transition-colors"
                     />
                   </div>
                 )}
@@ -166,7 +166,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                     placeholder="Tu correo electrónico..."
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-12 pr-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-full text-xs font-bold outline-none transition-all"
+                    className="w-full pl-12 pr-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-full text-xs font-bold outline-none transition-colors"
                   />
                 </div>
 
@@ -178,14 +178,14 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                     placeholder="Contraseña (mín. 6 caracteres)..."
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-12 pr-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-full text-xs font-bold outline-none transition-all"
+                    className="w-full pl-12 pr-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-full text-xs font-bold outline-none transition-colors"
                   />
                 </div>
 
                 <button 
                   type="submit"
                   disabled={loading || success}
-                  className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none shadow-lg mt-6"
+                  className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-[background-color,opacity,transform] ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none shadow-lg mt-6"
                 >
                   {loading ? 'Procesando...' : activeTab === 'login' ? 'Entrar' : 'Registrarse'}
                 </button>

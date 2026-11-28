@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } from 'lucide-react';
 import { Product } from './types';
@@ -14,6 +14,7 @@ import { ProfileView } from './components/ProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { MockPaymentView } from './components/MockPaymentView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
+import { EASE_OUT, EASE_DRAWER } from './lib/motion';
 
 // --- CONFIGURACIÓN DE DIVISAS ---
 // Cambia este valor para actualizar la cotización (1 USD = X ARS)
@@ -103,7 +104,7 @@ function ProductImage({ src, alt, emoji, className = '', eager = false }: { src?
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setHasError(true)}
-      className={`w-full h-full object-contain transition-transform duration-700 ease-out group-hover:scale-105 group-hover:rotate-2 motion-reduce:transition-none motion-reduce:transform-none ${className}`}
+      className={`w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105 group-hover:rotate-2 motion-reduce:transition-none motion-reduce:transform-none ${className}`}
       referrerPolicy="no-referrer"
     />
   );
@@ -134,7 +135,7 @@ function ProductCard({
 }) {
   return (
     <article
-      className={`product-card group relative h-full flex flex-col border grid-line transition-shadow duration-500 can-hover:hover:shadow-[0_28px_48px_-28px_rgba(9,38,41,0.45)] ${
+      className={`product-card group relative h-full flex flex-col border grid-line transition-shadow duration-200 ease-[ease] can-hover:hover:shadow-[0_28px_48px_-28px_rgba(9,38,41,0.45)] ${
         dark ? 'surface-dark bg-xam-dark text-xam-cream' : 'bg-white text-xam-dark'
       } ${compact ? 'rounded-[1.75rem] p-2.5 md:p-3' : 'rounded-[1.75rem] md:rounded-[2.5rem] p-2.5 md:p-4'}`}
     >
@@ -164,7 +165,7 @@ function ProductCard({
           type="button"
           onClick={onAdd}
           aria-label={`Añadir ${product.name} al carrito`}
-          className="absolute z-20 right-2 bottom-2 h-11 w-11 rounded-full flex items-center justify-center gap-2 bg-xam-yellow text-xam-dark shadow-[0_6px_14px_-6px_rgba(9,38,41,0.5)] active:brightness-95 focus-visible:outline-offset-[-5px] focus-visible:[outline-color:var(--color-xam-dark)] transition-transform duration-500 ease-out motion-reduce:transition-none can-hover:inset-x-0 can-hover:bottom-0 can-hover:w-auto can-hover:h-12 can-hover:rounded-none can-hover:shadow-none can-hover:translate-y-full can-hover:group-hover:translate-y-0 can-hover:group-focus-within:translate-y-0"
+          className="absolute z-20 right-2 bottom-2 h-11 w-11 rounded-full flex items-center justify-center gap-2 bg-xam-yellow text-xam-dark shadow-[0_6px_14px_-6px_rgba(9,38,41,0.5)] active:brightness-95 focus-visible:outline-offset-[-5px] focus-visible:[outline-color:var(--color-xam-dark)] transition-transform duration-200 ease-out motion-reduce:transition-none can-hover:inset-x-0 can-hover:bottom-0 can-hover:w-auto can-hover:h-12 can-hover:rounded-none can-hover:shadow-none can-hover:translate-y-full can-hover:group-hover:translate-y-0 can-hover:group-focus-within:translate-y-0"
         >
           <ShoppingCart size={16} aria-hidden="true" />
           <span className="hidden can-hover:inline label-caps">Añadir</span>
@@ -189,7 +190,7 @@ export default function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>(FEATURED);
   const [currency, setCurrency] = useState<'USD' | 'ARS'>('ARS');
-  const [isLogoHovered, setIsLogoHovered] = useState(false);
+  const hasSwitchedCategory = useRef(false);
 
   // El panel de errores es una herramienta de desarrollo: nunca se muestra en producción.
   useEffect(() => {
@@ -405,50 +406,30 @@ export default function App() {
       </AnimatePresence>
 
       <div
-        className={`min-h-screen flex flex-col relative selection:bg-xam-lime selection:text-xam-dark font-sans transition-all duration-1000 ${
-          isLoading ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
+        className={`min-h-screen flex flex-col relative selection:bg-xam-lime selection:text-xam-dark font-sans transition-opacity duration-500 ease-out ${
+          isLoading ? 'opacity-0' : 'opacity-100'
         }`}
       >
       {/* Navbar */}
       <motion.header
-        initial={{ y: -50, opacity: 0 }}
+        initial={{ y: -16, opacity: 0 }}
         animate={!isLoading ? { y: 0, opacity: 1 } : {}}
-        transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="sticky top-0 z-50 bg-xam-cream/85 backdrop-blur-md h-20 border-b grid-line flex items-center justify-between gap-4 px-4 sm:px-6 md:px-8 xl:px-12"
+        transition={{ duration: 0.5, delay: 0.1, ease: EASE_OUT }}
+        className="sticky top-0 z-50 bg-xam-cream/85 backdrop-blur-md h-20 border-b grid-line flex items-center justify-between gap-4 px-4 sm:px-6 md:px-8 xl:px-12 lg:grid lg:grid-cols-[1fr_auto_1fr]"
       >
         <button
           type="button"
           onClick={() => goTo('home')}
           aria-label="XamWell, ir al inicio"
-          className="flex items-center cursor-pointer h-11 rounded-lg"
-          onMouseEnter={() => setIsLogoHovered(true)}
-          onMouseLeave={() => setIsLogoHovered(false)}
-          onFocus={() => setIsLogoHovered(true)}
-          onBlur={() => setIsLogoHovered(false)}
+          className="group flex items-center gap-3 cursor-pointer h-11 rounded-lg lg:justify-self-start"
         >
-          <img
-            src="/images/logo-icon-teal.webp"
-            alt=""
-            className="h-9 md:h-10 w-auto flex-shrink-0"
-            referrerPolicy="no-referrer"
-          />
-          <motion.span
-            initial={false}
-            animate={{
-              width: isLogoHovered ? 'auto' : 0,
-              opacity: isLogoHovered ? 1 : 0,
-              marginLeft: isLogoHovered ? 12 : 0
-            }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden whitespace-nowrap hidden md:block"
+          <img src="/images/logo-icon-teal.webp" alt="" className="h-9 md:h-10 w-auto flex-shrink-0" referrerPolicy="no-referrer" />
+          <span
+            aria-hidden="true"
+            className="hidden md:block lg:hidden xl:block whitespace-nowrap opacity-0 [clip-path:inset(0_100%_0_0)] transition-[clip-path,opacity] duration-300 ease-out group-hover:opacity-100 group-hover:[clip-path:inset(0_0_0_0)] group-focus-visible:opacity-100 group-focus-visible:[clip-path:inset(0_0_0_0)] motion-reduce:transition-none"
           >
-            <img
-              src="/images/logo-text-teal.webp"
-              alt=""
-              className="h-6 md:h-7 w-auto"
-              referrerPolicy="no-referrer"
-            />
-          </motion.span>
+            <img src="/images/logo-text-teal.webp" alt="" className="h-6 md:h-7 w-auto" referrerPolicy="no-referrer" />
+          </span>
         </button>
 
         <nav aria-label="Principal" className="hidden lg:flex gap-6 xl:gap-10">
@@ -467,7 +448,7 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3 md:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-4 lg:justify-self-end">
           <div className="hidden sm:block">{currencyToggle()}</div>
 
           <button
@@ -501,15 +482,15 @@ export default function App() {
             type="button"
             onClick={() => setIsCartOpen(true)}
             aria-label={cart.length > 0 ? `Abrir carrito, ${cart.length} ${cart.length === 1 ? 'producto' : 'productos'}` : 'Abrir carrito'}
-            className="relative h-11 w-11 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-colors active:scale-95 shadow-sm"
+            className="relative h-11 w-11 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-[background-color,transform] ease-out active:scale-[0.97] shadow-sm"
           >
             <ShoppingCart size={18} aria-hidden="true" />
             {cart.length > 0 && (
               <motion.span
                 key={cart.length}
-                initial={{ scale: 0.4 }}
-                animate={{ scale: 1 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: 'spring', duration: 0.35, bounce: 0.3 }}
                 aria-hidden="true"
                 className="absolute -top-1 -right-1 bg-xam-lime text-xam-dark text-xs font-black min-w-5 h-5 px-1 rounded-full flex items-center justify-center shadow-sm tabular-nums"
               >
@@ -560,9 +541,9 @@ export default function App() {
                 </p>
 
                 <motion.div
-                  initial={{ opacity: 0, x: -40 }}
+                  initial={{ opacity: 0, x: -24 }}
                   animate={!isLoading ? { opacity: 1, x: 0 } : {}}
-                  transition={{ duration: 1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.6, delay: 0.15, ease: EASE_OUT }}
                   className="relative z-10 max-w-2xl"
                 >
                   <h1 className="font-black uppercase text-xam-teal leading-[0.92] tracking-[-0.02em] text-[clamp(3.25rem,8vw,6rem)]">
@@ -622,7 +603,7 @@ export default function App() {
                       key={product.id}
                       initial={{ opacity: 0, y: 16 }}
                       animate={!isLoading ? { opacity: 1, y: 0 } : {}}
-                      transition={{ duration: 0.7, delay: 0.45 + 0.08 * idx, ease: [0.22, 1, 0.36, 1] }}
+                      transition={{ duration: 0.5, delay: 0.25 + 0.06 * idx, ease: EASE_OUT }}
                     >
                       <ProductCard
                         product={product}
@@ -675,7 +656,7 @@ export default function App() {
                           key={cat}
                           type="button"
                           aria-pressed={isActive}
-                          onClick={() => setActiveCategory(cat)}
+                          onClick={() => { hasSwitchedCategory.current = true; setActiveCategory(cat); }}
                           className={`shrink-0 inline-flex items-center gap-2 min-h-11 px-5 rounded-full border-2 label-caps transition-colors ${
                             isActive
                               ? 'bg-xam-teal text-white border-xam-teal'
@@ -692,27 +673,24 @@ export default function App() {
                   </div>
                 </div>
 
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.ul
-                    key={activeCategory}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                    className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 lg:gap-6"
-                  >
-                    {homeProducts.map((product) => (
-                      <li key={product.id}>
-                        <ProductCard
-                          product={product}
-                          price={formatPrice(product.price)}
-                          onOpen={() => setSelectedProduct(product)}
-                          onAdd={() => addToCart(product)}
-                        />
-                      </li>
-                    ))}
-                  </motion.ul>
-                </AnimatePresence>
+                <motion.ul
+                  key={activeCategory}
+                  initial={hasSwitchedCategory.current ? { opacity: 0, y: 8 } : false}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: EASE_OUT }}
+                  className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5 lg:gap-6"
+                >
+                  {homeProducts.map((product) => (
+                    <li key={product.id}>
+                      <ProductCard
+                        product={product}
+                        price={formatPrice(product.price)}
+                        onOpen={() => setSelectedProduct(product)}
+                        onAdd={() => addToCart(product)}
+                      />
+                    </li>
+                  ))}
+                </motion.ul>
 
                 <div className="mt-12 md:mt-16 flex justify-center">
                   <button
@@ -898,10 +876,9 @@ export default function App() {
             role="dialog"
             aria-modal="true"
             aria-label="Menú"
-            initial={{ opacity: 0, x: '-100%' }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: '-100%' }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ x: '100%' }}
+            animate={{ x: 0, transition: { duration: 0.45, ease: EASE_DRAWER } }}
+            exit={{ x: '100%', transition: { duration: 0.3, ease: EASE_DRAWER } }}
             className="surface-dark fixed inset-0 z-[100] bg-xam-teal text-xam-cream flex flex-col px-6 py-6 overflow-y-auto"
           >
             <div className="flex justify-between items-center mb-12">
@@ -1004,12 +981,17 @@ export default function App() {
                   </div>
                 ) : (
                   <ul className="space-y-3">
-                    {cart.map((item, i) => (
+                    <AnimatePresence initial={false}>
+                    {cart.map((item, i) => {
+                      const n = cart.slice(0, i).filter((c) => c.id === item.id).length;
+                      return (
                       <motion.li
                         layout
                         initial={{ opacity: 0, x: 20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        key={`${item.id}-${i}`}
+                        exit={{ opacity: 0, x: 24, transition: { duration: 0.2, ease: EASE_OUT } }}
+                        transition={{ duration: 0.25, ease: EASE_OUT }}
+                        key={`${item.id}-${n}`}
                         className="group flex items-center gap-2 bg-white p-3 rounded-3xl shadow-sm hover:shadow-md transition-shadow"
                       >
                         <button
@@ -1037,7 +1019,9 @@ export default function App() {
                           <X size={16} aria-hidden="true" />
                         </button>
                       </motion.li>
-                    ))}
+                      );
+                    })}
+                    </AnimatePresence>
                   </ul>
                 )}
               </div>
@@ -1060,7 +1044,7 @@ export default function App() {
                     setIsCartOpen(false);
                     setCurrentView('checkout');
                   }}
-                  className="w-full bg-xam-teal text-white min-h-16 rounded-full font-black text-base uppercase tracking-[0.12em] hover:bg-xam-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors active:scale-[0.98] shadow-lg shadow-xam-teal/20"
+                  className="w-full bg-xam-teal text-white min-h-16 rounded-full font-black text-base uppercase tracking-[0.12em] hover:bg-xam-dark disabled:opacity-50 disabled:cursor-not-allowed transition-[background-color,transform] ease-out active:scale-[0.97] shadow-lg shadow-xam-teal/20"
                 >
                   Finalizar compra
                 </button>

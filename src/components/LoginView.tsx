@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, Lock, User, ShieldCheck, AlertCircle, ArrowLeft } from 'lucide-react';
 import { dbService, UserProfile } from '../lib/dbService';
+import { EASE_OUT } from '../lib/motion';
 
 interface LoginViewProps {
   onSuccess: (user: UserProfile) => void;
@@ -70,8 +71,9 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
   return (
     <div className="min-h-[80vh] flex items-center justify-center p-6 bg-xam-cream">
       <motion.div 
-        initial={{ opacity: 0, y: 25 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
         className="w-full max-w-md bg-white rounded-[2.5rem] border border-xam-teal/5 shadow-xl p-8 md:p-12 relative overflow-hidden grain"
       >
         <button 
@@ -95,6 +97,7 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.06 }}
             className="mb-6 p-4 bg-red-50 text-red-600 rounded-2xl border border-red-100 text-xs font-bold flex items-center gap-2"
           >
             <AlertCircle size={16} className="shrink-0" />
@@ -114,7 +117,7 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={loading}
-                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-all"
+                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
               />
             </div>
           )}
@@ -129,7 +132,7 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
-              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-all"
+              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
             />
           </div>
 
@@ -143,7 +146,7 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
-              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-all"
+              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
             />
           </div>
 
@@ -158,7 +161,7 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={loading}
-                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-all"
+                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
               />
             </div>
           )}
@@ -166,7 +169,7 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
           <button 
             type="submit"
             disabled={loading}
-            className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-md mt-6 flex items-center justify-center gap-2"
+            className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-colors shadow-md mt-6 flex items-center justify-center gap-2"
           >
             {loading ? 'Procesando...' : isLogin ? 'Ingresar' : 'Registrarse'}
           </button>

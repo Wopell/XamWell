@@ -128,14 +128,14 @@ export function MercadoPagoSetupModal({ onClose, onSaveSuccess, onUseLocalMock }
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 disabled={loading}
-                className="w-full px-5 py-4 bg-white border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none outline-0 outline-offset-0 shadow-inner transition-all"
+                className="w-full px-5 py-4 bg-white border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none outline-0 outline-offset-0 shadow-inner transition-colors"
               />
             </div>
 
             <button 
               type="submit"
               disabled={loading || !token}
-              className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-[background-color,opacity] shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
                 <>

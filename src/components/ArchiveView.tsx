@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { ExternalLink, Layers, Globe, Zap, ArrowUpRight } from 'lucide-react';
+import { EASE_OUT } from '../lib/motion';
 
 export function ArchiveView() {
   const archives = [
@@ -39,8 +40,9 @@ export function ArchiveView() {
         <div className="max-w-7xl mx-auto px-6 md:px-12 relative z-10">
           <div className="text-center space-y-8">
             <motion.div 
-              initial={{ opacity: 0, y: -20 }}
+              initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: EASE_OUT }}
               className="inline-block px-6 py-2 bg-xam-dark text-xam-cream text-[10px] md:text-xs font-black uppercase tracking-[0.4em] rounded-full"
             >
               Recursos Digitales
@@ -48,7 +50,7 @@ export function ArchiveView() {
             <motion.h1 
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.06 }}
               className="text-5xl sm:text-7xl md:text-[8rem] lg:text-[10rem] xl:text-[12rem] font-black tracking-tighter leading-none text-xam-teal px-4"
             >
               ARCHIVO
@@ -56,7 +58,7 @@ export function ArchiveView() {
             <motion.p 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 0.4 }}
+              transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 }}
               className="text-lg md:text-2xl font-bold opacity-60 uppercase tracking-widest max-w-2xl mx-auto"
             >
               Accede a nuestra biblioteca de diseños en las mejores plataformas del mundo 3D.
@@ -74,10 +76,10 @@ export function ArchiveView() {
                 href={item.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                initial={{ opacity: 0, y: 40 }}
+                initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + idx * 0.2, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                className="group relative bg-white rounded-[3rem] sm:rounded-[4rem] p-8 sm:p-12 md:p-16 lg:p-20 shadow-2xl overflow-hidden border-2 border-transparent hover:border-xam-lime/20 transition-all flex flex-col justify-between min-h-[450px] md:min-h-[500px]"
+                transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.18 + idx * 0.06 }}
+                className="group relative bg-white rounded-[3rem] sm:rounded-[4rem] p-8 sm:p-12 md:p-16 lg:p-20 shadow-2xl overflow-hidden border-2 border-transparent hover:border-xam-lime/20 transition-colors flex flex-col justify-between min-h-[450px] md:min-h-[500px]"
             >
                 {/* Background Accent */}
                 <div className={`absolute top-0 right-0 w-80 h-80 ${item.color} opacity-5 rounded-full -mr-32 -mt-32 transition-transform duration-1000 group-hover:scale-150`} />
@@ -88,7 +90,7 @@ export function ArchiveView() {
                             {item.icon}
                         </div>
                         <div className="flex flex-col items-end">
-                            <ArrowUpRight size={32} className="text-xam-teal/20 group-hover:text-xam-teal group-hover:translate-x-2 group-hover:-translate-y-2 transition-all duration-500" />
+                            <ArrowUpRight size={32} className="text-xam-teal/20 group-hover:text-xam-teal group-hover:translate-x-2 group-hover:-translate-y-2 transition-[color,transform] duration-200 ease-out" />
                             <span className="text-[10px] font-black uppercase tracking-[0.3em] opacity-30 mt-4">{item.stats}</span>
                         </div>
                     </div>
@@ -107,7 +109,7 @@ export function ArchiveView() {
                     <div className="px-8 py-4 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest group-hover:bg-xam-dark transition-colors shadow-lg">
                         Visitar Repositorio
                     </div>
-                    <div className="w-12 h-12 rounded-full border-2 border-xam-teal/10 flex items-center justify-center text-xam-teal group-hover:bg-xam-lime group-hover:border-xam-lime group-hover:text-xam-dark transition-all">
+                    <div className="w-12 h-12 rounded-full border-2 border-xam-teal/10 flex items-center justify-center text-xam-teal group-hover:bg-xam-lime group-hover:border-xam-lime group-hover:text-xam-dark transition-colors">
                         <ExternalLink size={18} />
                     </div>
                 </div>

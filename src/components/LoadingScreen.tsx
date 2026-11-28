@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { EASE_OUT } from '../lib/motion';
 
 interface LoadingScreenProps {
   onComplete: () => void;
@@ -57,8 +58,8 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       className="fixed inset-0 z-[9999] bg-bg flex items-center justify-center overflow-hidden"
       role="status"
       aria-label="Cargando XamWell"
-      exit={{ opacity: 0, scale: 1.05, filter: "blur(20px)" }}
-      transition={{ duration: 0.6, ease: [0.43, 0.13, 0.23, 0.96] }}
+      exit={{ opacity: 0, scale: 1.03, filter: 'blur(8px)' }}
+      transition={{ duration: 0.5, ease: EASE_OUT }}
     >
       {/* Brand Logo Corner */}
       <motion.div 
@@ -85,8 +86,8 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
           {words.map((word, i) => (
             <div 
               key={i} 
-              className={`h-[60px] md:h-[100px] flex items-center justify-center gap-6 transition-all duration-500 ease-out ${
-                i === wordIndex ? 'opacity-100 scale-100 blur-0' : 'opacity-10 scale-90 blur-xl'
+              className={`h-[60px] md:h-[100px] flex items-center justify-center gap-6 transition-[opacity,transform,filter] duration-500 ease-out ${
+                i === wordIndex ? 'opacity-100 scale-100 blur-0' : 'opacity-10 scale-90 blur-md'
               }`}
             >
               <span className={`text-5xl md:text-8xl font-black uppercase tracking-tighter ${

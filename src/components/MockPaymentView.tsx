@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, CreditCard, Landmark, DollarSign, Wallet, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { Product } from '../types';
+import { EASE_OUT } from '../lib/motion';
 
 interface MockPaymentViewProps {
   cart: Product[];
@@ -66,8 +67,9 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
   return (
     <div className="min-h-screen bg-[#F5F5F7] flex flex-col items-center justify-center p-6 font-sans">
       <motion.div 
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT }}
         className="w-full max-w-2xl bg-white rounded-[2.5rem] shadow-xl overflow-hidden border border-gray-150 flex flex-col md:flex-row"
       >
         
@@ -123,7 +125,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
             <div className="grid grid-cols-3 gap-3">
               <button 
                 onClick={() => setPaymentMethod('card')}
-                className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${
+                className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-[color,background-color,border-color,box-shadow] ${
                   paymentMethod === 'card' 
                     ? 'border-xam-teal bg-xam-teal/5 text-xam-teal font-bold shadow-sm' 
                     : 'border-gray-200 hover:border-xam-teal/20 text-gray-400'
@@ -135,7 +137,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
 
               <button 
                 onClick={() => setPaymentMethod('transfer')}
-                className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${
+                className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-[color,background-color,border-color,box-shadow] ${
                   paymentMethod === 'transfer' 
                     ? 'border-xam-teal bg-xam-teal/5 text-xam-teal font-bold shadow-sm' 
                     : 'border-gray-200 hover:border-xam-teal/20 text-gray-400'
@@ -147,7 +149,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
 
               <button 
                 onClick={() => setPaymentMethod('cash')}
-                className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-all ${
+                className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-[color,background-color,border-color,box-shadow] ${
                   paymentMethod === 'cash' 
                     ? 'border-xam-teal bg-xam-teal/5 text-xam-teal font-bold shadow-sm' 
                     : 'border-gray-200 hover:border-xam-teal/20 text-gray-400'
@@ -168,7 +170,13 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
                 </div>
               ) : success ? (
                 <div className="flex flex-col items-center justify-center space-y-3 text-center">
-                  <CheckCircle2 size={40} className="text-green-600 animate-bounce" />
+                  <motion.div
+                    initial={{ scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', duration: 0.5, bounce: 0.3 }}
+                  >
+                    <CheckCircle2 size={40} className="text-green-600" />
+                  </motion.div>
                   <p className="text-sm font-black uppercase tracking-widest text-green-600">¡Pago Aprobado!</p>
                   <p className="text-[10px] font-bold opacity-50">Redireccionando de vuelta a la tienda...</p>
                 </div>
@@ -182,7 +190,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
                       placeholder="0000 0000 0000 0000"
                       value={cardNumber}
                       onChange={handleCardNumberChange}
-                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-all"
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-colors"
                     />
                   </div>
 
@@ -194,7 +202,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
                       placeholder="COMO FIGURA EN LA TARJETA"
                       value={cardName}
                       onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-all"
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-colors"
                     />
                   </div>
 
@@ -207,7 +215,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
                         placeholder="MM/AA"
                         value={expiry}
                         onChange={handleExpiryChange}
-                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-all text-center"
+                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-colors text-center"
                       />
                     </div>
                     <div className="space-y-1">
@@ -218,7 +226,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
                         placeholder="CVV"
                         value={cvv}
                         onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').substring(0, 4))}
-                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-all text-center"
+                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-xl text-xs font-bold outline-none outline-0 outline-offset-0 transition-colors text-center"
                       />
                     </div>
                   </div>

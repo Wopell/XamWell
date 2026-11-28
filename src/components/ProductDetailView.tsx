@@ -4,6 +4,7 @@ import { ArrowLeft, ShoppingCart, Star, CheckCircle2, ThumbsUp, ShieldCheck, Tru
 import { Product } from '../types';
 import { PRODUCTS } from '../data/products';
 import { dbService, UserProfile, DbReview } from '../lib/dbService';
+import { EASE_OUT } from '../lib/motion';
 
 interface ProductDetailViewProps {
   product: Product;
@@ -55,8 +56,12 @@ export function ProductDetailView({
     };
     
     loadReviewsAndBuyerStatus();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product, currentUser]);
+
+  // Nueva pieza → arrancar arriba, sin desplazamiento animado.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [product.id]);
 
   // Image list helper
   const imagesList = useMemo(() => {
@@ -113,7 +118,13 @@ export function ProductDetailView({
   };
 
   return (
-    <div className="min-h-screen bg-xam-cream selection:bg-xam-lime selection:text-xam-dark font-sans overflow-hidden">
+    <motion.div
+      key={product.id}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: EASE_OUT }}
+      className="min-h-screen bg-xam-cream selection:bg-xam-lime selection:text-xam-dark font-sans overflow-hidden"
+    >
       
       {/* Top Banner / Breadcrumb Nav */}
       <section className="max-w-7xl mx-auto px-6 md:px-12 pt-8">
@@ -133,16 +144,16 @@ export function ProductDetailView({
           {/* Left Column: Image Gallery */}
           <div className="lg:col-span-7 space-y-6">
             <div className={`relative w-full aspect-square rounded-[3.5rem] ${product.color} flex items-center justify-center overflow-hidden shadow-2xl grain`}>
-              <AnimatePresence mode="wait">
-                <motion.img 
+              <AnimatePresence initial={false}>
+                <motion.img
                   key={activeImage}
-                  src={activeImage} 
+                  src={activeImage}
                   alt={product.name}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.3 }}
-                  className="w-4/5 h-4/5 object-contain mix-blend-normal transition-transform duration-700 hover:scale-105"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15, ease: EASE_OUT }}
+                  className="absolute inset-0 m-auto w-4/5 h-4/5 object-contain mix-blend-normal transition-transform duration-300 ease-out hover:scale-105"
                   referrerPolicy="no-referrer"
                 />
               </AnimatePresence>
@@ -160,7 +171,7 @@ export function ProductDetailView({
                     key={idx}
                     onMouseEnter={() => setActiveImage(img)}
                     onClick={() => setActiveImage(img)}
-                    className={`relative w-24 h-24 rounded-2xl ${product.color} overflow-hidden border-2 transition-all shadow-sm shrink-0 grain ${
+                    className={`relative w-24 h-24 rounded-2xl ${product.color} overflow-hidden border-2 transition-[border-color,transform,box-shadow] duration-150 ease-out shadow-sm shrink-0 grain ${
                       activeImage === img ? 'border-xam-teal scale-95 shadow-inner' : 'border-transparent hover:border-xam-teal/30 hover:scale-95'
                     }`}
                   >
@@ -258,7 +269,7 @@ export function ProductDetailView({
             <div className="space-y-4 pt-4 border-t border-xam-teal/5">
               <button 
                 onClick={() => addToCart(product)}
-                className="w-full bg-xam-teal text-white py-6 rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark hover:-translate-y-1 transition-all active:scale-[0.98] flex items-center justify-center gap-3 shadow-xl"
+                className="w-full bg-xam-teal text-white py-6 rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark hover:-translate-y-1 transition-[background-color,transform] duration-200 ease-out active:scale-[0.97] flex items-center justify-center gap-3 shadow-xl"
               >
                 Añadir al carrito <ShoppingCart size={16} />
               </button>
@@ -360,7 +371,7 @@ export function ProductDetailView({
                       placeholder="Escribe tu opinión sobre la calidad del material, el nivel de detalle y terminación..."
                       value={newReview.comment}
                       onChange={(e) => setNewReview(prev => ({ ...prev, comment: e.target.value }))}
-                      className="w-full px-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-[2rem] text-xs font-bold outline-none resize-none transition-all"
+                      className="w-full px-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-[2rem] text-xs font-bold outline-none resize-none transition-colors"
                     />
 
                     <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -455,13 +466,13 @@ export function ProductDetailView({
                 <div 
                   key={p.id} 
                   onClick={() => onSelectProduct(p)}
-                  className="group cursor-pointer bg-white rounded-[2.5rem] p-5 border border-transparent hover:border-xam-yellow/20 transition-all hover:shadow-xl flex flex-col justify-between"
+                  className="group cursor-pointer bg-white rounded-[2.5rem] p-5 border border-transparent hover:border-xam-yellow/20 transition-[border-color,box-shadow] duration-200 ease-[ease] hover:shadow-xl flex flex-col justify-between"
                 >
                   <div className={`aspect-square rounded-[1.5rem] ${p.color} flex items-center justify-center overflow-hidden relative shadow-sm grain`}>
                     <img 
                       src={p.image} 
                       alt={p.name}
-                      className="w-4/5 h-4/5 object-contain transition-transform duration-500 group-hover:scale-105"
+                      className="w-4/5 h-4/5 object-contain transition-transform duration-300 ease-out group-hover:scale-105"
                       referrerPolicy="no-referrer"
                     />
                   </div>
@@ -480,7 +491,7 @@ export function ProductDetailView({
           </div>
         </section>
       )}
-      
-    </div>
+
+    </motion.div>
   );
 }

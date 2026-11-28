@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { Settings, Cpu, Layers, Zap, CheckCircle2, Box, Wind, Gauge } from 'lucide-react';
+import { EASE_OUT } from '../lib/motion';
 
 export function ProcessView() {
   const steps = [
@@ -52,14 +53,15 @@ export function ProcessView() {
             <motion.div 
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.45, ease: EASE_OUT }}
               className="inline-block px-4 py-1.5 bg-xam-lime text-xam-dark text-[10px] md:text-xs font-black uppercase tracking-[0.2em] rounded-full"
             >
               Laboratorio de Impresión 3D
             </motion.div>
             <motion.h1 
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8 }}
+              transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.06 }}
               className="text-6xl md:text-9xl font-black tracking-tighter leading-none"
             >
               NUESTRO <br />
@@ -86,15 +88,15 @@ export function ProcessView() {
           {steps.map((step, idx) => (
             <motion.div
               key={idx}
-              initial={{ opacity: 0, y: 40 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: idx * 0.1, duration: 0.8 }}
-              className="group bg-white p-10 rounded-[3.5rem] border-2 border-transparent hover:border-xam-teal/10 transition-all hover:shadow-2xl flex flex-col justify-between min-h-[400px]"
+              transition={{ duration: 0.45, ease: EASE_OUT, delay: idx * 0.06 }}
+              className="group bg-white p-10 rounded-[3.5rem] border-2 border-transparent hover:border-xam-teal/10 transition-[border-color,box-shadow] duration-200 ease-[ease] hover:shadow-2xl flex flex-col justify-between min-h-[400px]"
             >
               <div className="space-y-8">
                 <div className="flex justify-between items-start">
-                    <div className="w-16 h-16 bg-xam-cream text-xam-teal rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-xam-teal group-hover:text-white transition-all duration-500">
+                    <div className="w-16 h-16 bg-xam-cream text-xam-teal rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-xam-teal group-hover:text-white transition-colors duration-200 ease-[ease]">
                         {step.icon}
                     </div>
                     <span className="text-[10px] font-black uppercase tracking-[0.4em] text-xam-teal/20">Step {idx + 1}</span>
@@ -186,7 +188,7 @@ export function ProcessView() {
           href="https://wa.me/541167434033?text=Hola!%20Vengo%20desde%20la%20web%20de%20XamWell.%20Me%20interesa%20saber%20más%20sobre%20vuestro%20proceso."
           target="_blank"
           rel="noreferrer"
-          className="inline-block px-12 py-6 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark transition-all hover:scale-105 shadow-xl"
+          className="inline-block px-12 py-6 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark transition-[background-color,transform] duration-200 ease-out hover:scale-105 shadow-xl"
         >
             ¿Dudas? Consultanos por WhatsApp
         </a>

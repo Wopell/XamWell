@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { User, LogOut, Package, Calendar, ArrowLeft } from 'lucide-react';
 import { UserProfile, DbOrder, dbService } from '../lib/dbService';
+import { EASE_OUT } from '../lib/motion';
 import { PRODUCTS } from '../data/products';
 import { Product } from '../types';
 
@@ -47,6 +48,7 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, fo
           <motion.div 
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.45, ease: EASE_OUT }}
             className="lg:col-span-4 bg-white rounded-[2.5rem] border border-xam-teal/5 shadow-xl p-8 relative overflow-hidden grain"
           >
             <div className="space-y-6">
@@ -79,7 +81,7 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, fo
 
               <button 
                 onClick={handleLogoutClick}
-                className="w-full py-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-full font-black text-[10px] uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-full font-black text-[10px] uppercase tracking-widest transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
                 <LogOut size={14} /> Cerrar Sesión
               </button>
@@ -90,6 +92,7 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, fo
           <motion.div 
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.06 }}
             className="lg:col-span-8 space-y-6"
           >
             <div className="flex justify-between items-baseline">
@@ -135,7 +138,7 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, fo
                                 onSelectProduct(originalProduct);
                               }
                             }}
-                            className="flex items-center gap-3 bg-xam-cream/20 p-3 rounded-2xl border border-xam-teal/5 hover:border-xam-teal/20 transition-all cursor-pointer group"
+                            className="flex items-center gap-3 bg-xam-cream/20 p-3 rounded-2xl border border-xam-teal/5 hover:border-xam-teal/20 transition-colors cursor-pointer group"
                           >
                             <div className={`w-12 h-12 rounded-xl ${(item.color || originalProduct?.color || 'bg-xam-cream')} flex items-center justify-center shadow-inner overflow-hidden shrink-0 grain`}>
                               <img 
