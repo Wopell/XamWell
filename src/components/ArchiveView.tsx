@@ -86,11 +86,11 @@ export function ArchiveView() {
                 
                 <div className="relative z-10 space-y-12">
                     <div className="flex justify-between items-start">
-                        <div className={`p-6 rounded-3xl ${item.color} text-white shadow-xl transition-transform duration-700 group-hover:scale-110 group-hover:rotate-6`}>
+                        <div className={`p-6 rounded-3xl ${item.color} text-white shadow-xl transition-transform duration-300 ease-out group-hover:scale-110 group-hover:rotate-6`}>
                             {item.icon}
                         </div>
                         <div className="flex flex-col items-end">
-                            <ArrowUpRight size={32} className="text-xam-teal/20 group-hover:text-xam-teal group-hover:translate-x-2 group-hover:-translate-y-2 transition-[color,transform] duration-200 ease-out" />
+                            <ArrowUpRight size={32} className="text-xam-teal/20 group-hover:text-xam-teal group-hover:translate-x-2 group-hover:-translate-y-2 transition-[color,transform,translate,scale,rotate] duration-200 ease-out" />
                             <span className="text-[10px] font-black uppercase tracking-[0.3em] opacity-30 mt-4">{item.stats}</span>
                         </div>
                     </div>

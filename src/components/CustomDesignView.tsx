@@ -296,7 +296,7 @@ export function CustomDesignView() {
               <button 
                 type="submit"
                 disabled={state.submitting || state.succeeded}
-                className={`w-full py-6 rounded-full font-black text-xs uppercase tracking-widest transition-[color,background-color,transform] ease-out flex items-center justify-center gap-3 shadow-xl ${
+                className={`w-full py-6 rounded-full font-black text-xs uppercase tracking-widest transition-[color,background-color,transform,translate,scale,rotate] ease-out flex items-center justify-center gap-3 shadow-xl ${
                   state.succeeded 
                     ? 'bg-xam-lime text-xam-dark scale-95' 
                     : state.submitting

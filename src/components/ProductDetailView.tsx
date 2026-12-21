@@ -171,7 +171,7 @@ export function ProductDetailView({
                     key={idx}
                     onMouseEnter={() => setActiveImage(img)}
                     onClick={() => setActiveImage(img)}
-                    className={`relative w-24 h-24 rounded-2xl ${product.color} overflow-hidden border-2 transition-[border-color,transform,box-shadow] duration-150 ease-out shadow-sm shrink-0 grain ${
+                    className={`relative w-24 h-24 rounded-2xl ${product.color} overflow-hidden border-2 transition-[border-color,transform,translate,scale,rotate,box-shadow] duration-150 ease-out shadow-sm shrink-0 grain ${
                       activeImage === img ? 'border-xam-teal scale-95 shadow-inner' : 'border-transparent hover:border-xam-teal/30 hover:scale-95'
                     }`}
                   >
@@ -269,7 +269,7 @@ export function ProductDetailView({
             <div className="space-y-4 pt-4 border-t border-xam-teal/5">
               <button 
                 onClick={() => addToCart(product)}
-                className="w-full bg-xam-teal text-white py-6 rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark hover:-translate-y-1 transition-[background-color,transform] duration-200 ease-out active:scale-[0.97] flex items-center justify-center gap-3 shadow-xl"
+                className="w-full bg-xam-teal text-white py-6 rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark hover:-translate-y-1 transition-[background-color,transform,translate,scale,rotate] duration-200 ease-out active:scale-[0.97] flex items-center justify-center gap-3 shadow-xl"
               >
                 Añadir al carrito <ShoppingCart size={16} />
               </button>

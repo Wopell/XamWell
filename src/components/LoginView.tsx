@@ -97,7 +97,7 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.06 }}
+            transition={{ duration: 0.2, ease: EASE_OUT }}
             className="mb-6 p-4 bg-red-50 text-red-600 rounded-2xl border border-red-100 text-xs font-bold flex items-center gap-2"
           >
             <AlertCircle size={16} className="shrink-0" />

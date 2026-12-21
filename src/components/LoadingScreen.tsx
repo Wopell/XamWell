@@ -86,7 +86,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
           {words.map((word, i) => (
             <div 
               key={i} 
-              className={`h-[60px] md:h-[100px] flex items-center justify-center gap-6 transition-[opacity,transform,filter] duration-500 ease-out ${
+              className={`h-[60px] md:h-[100px] flex items-center justify-center gap-6 transition-[opacity,transform,translate,scale,rotate,filter] duration-500 ease-out ${
                 i === wordIndex ? 'opacity-100 scale-100 blur-0' : 'opacity-10 scale-90 blur-md'
               }`}
             >

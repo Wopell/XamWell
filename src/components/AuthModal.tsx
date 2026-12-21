@@ -185,7 +185,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                 <button 
                   type="submit"
                   disabled={loading || success}
-                  className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-[background-color,opacity,transform] ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none shadow-lg mt-6"
+                  className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-[background-color,opacity,transform,translate,scale,rotate] ease-out active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none shadow-lg mt-6"
                 >
                   {loading ? 'Procesando...' : activeTab === 'login' ? 'Entrar' : 'Registrarse'}
                 </button>

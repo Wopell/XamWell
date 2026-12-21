@@ -20,7 +20,7 @@ function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt
 
   if (!src || hasError) {
     return (
-      <div className={`w-full h-full flex items-center justify-center transition-transform duration-700 group-hover:rotate-12`}>
+      <div className={`w-full h-full flex items-center justify-center transition-transform duration-300 ease-out motion-safe:group-hover:rotate-12`}>
         <div className="text-4xl md:text-6xl drop-shadow-xl select-none">{emoji || '📦'}</div>
       </div>
     );
@@ -31,7 +31,7 @@ function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt
       src={src} 
       alt={alt}
       onError={() => setHasError(true)}
-      className={`w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105 group-hover:rotate-2 motion-reduce:transition-none ${className}`}
+      className={`w-full h-full object-contain transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-hover:rotate-2 ${className}`}
       referrerPolicy="no-referrer"
     />
   );
@@ -245,13 +245,13 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
             <div className="flex gap-2">
                 <button 
                     onClick={prevSlide}
-                    className="w-14 h-14 rounded-full border-2 border-xam-teal text-xam-teal flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,border-color,transform] ease-out active:scale-[0.97]"
+                    className="w-14 h-14 rounded-full border-2 border-xam-teal text-xam-teal flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,border-color,transform,translate,scale,rotate] ease-out active:scale-[0.97]"
                 >
                     <ArrowLeft size={24} />
                 </button>
                 <button 
                     onClick={nextSlide}
-                    className="w-14 h-14 rounded-full border-2 border-xam-teal text-xam-teal flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,border-color,transform] ease-out active:scale-[0.97]"
+                    className="w-14 h-14 rounded-full border-2 border-xam-teal text-xam-teal flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,border-color,transform,translate,scale,rotate] ease-out active:scale-[0.97]"
                 >
                     <ArrowRight size={24} />
                 </button>
@@ -272,7 +272,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                         <button
                             key={cat}
                             onClick={() => setSelectedCategory(cat)}
-                            className={`flex items-center justify-between text-sm font-black uppercase tracking-wider transition-[color,transform] duration-200 ease-out hover:translate-x-1 ${
+                            className={`flex items-center justify-between text-sm font-black uppercase tracking-wider transition-[color,transform,translate,scale,rotate] duration-200 ease-out hover:translate-x-1 ${
                                 selectedCategory === cat ? 'text-xam-teal underline underline-offset-8' : 'text-xam-dark/40 hover:text-xam-teal'
                             }`}
                         >
@@ -414,7 +414,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                                         </span>
                                         <button 
                                             onClick={(e) => { e.stopPropagation(); addToCart(product); }}
-                                            className="w-12 h-12 bg-xam-teal text-white rounded-full flex items-center justify-center hover:bg-xam-dark transition-[background-color,transform] ease-out active:scale-[0.97] group-hover:scale-105"
+                                            className="w-12 h-12 bg-xam-teal text-white rounded-full flex items-center justify-center hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] group-hover:scale-105"
                                         >
                                             <ShoppingCart size={18} />
                                         </button>
@@ -432,7 +432,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                     <button 
                         onClick={() => handlePageChange(currentPage - 1)}
                         disabled={currentPage === 1}
-                        className={`w-12 h-12 rounded-full border-2 border-xam-teal/20 flex items-center justify-center text-xam-teal transition-[color,background-color,border-color,opacity,transform] ease-out ${currentPage === 1 ? 'opacity-30 cursor-not-allowed' : 'hover:border-xam-teal hover:bg-xam-teal hover:text-white active:scale-[0.97]'}`}
+                        className={`w-12 h-12 rounded-full border-2 border-xam-teal/20 flex items-center justify-center text-xam-teal transition-[color,background-color,border-color,opacity,transform,translate,scale,rotate] ease-out ${currentPage === 1 ? 'opacity-30 cursor-not-allowed' : 'hover:border-xam-teal hover:bg-xam-teal hover:text-white active:scale-[0.97]'}`}
                     >
                         <ArrowLeft size={18} />
                     </button>
@@ -445,7 +445,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                                 <button 
                                     key={`page-${p}`} 
                                     onClick={() => handlePageChange(Number(p))}
-                                    className={`w-12 h-12 rounded-full font-black text-xs transition-[color,background-color,box-shadow,transform] ease-out flex items-center justify-center ${
+                                    className={`w-12 h-12 rounded-full font-black text-xs transition-[color,background-color,box-shadow,transform,translate,scale,rotate] ease-out flex items-center justify-center ${
                                         Number(p) === currentPage 
                                             ? 'bg-xam-teal text-white shadow-lg scale-105' 
                                             : 'hover:bg-xam-teal/10 text-xam-teal/60'
@@ -460,7 +460,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                     <button 
                         onClick={() => handlePageChange(currentPage + 1)}
                         disabled={currentPage === totalPages}
-                        className={`w-12 h-12 rounded-full border-2 border-xam-teal/20 flex items-center justify-center text-xam-teal transition-[color,background-color,border-color,opacity,transform] ease-out ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : 'hover:border-xam-teal hover:bg-xam-teal hover:text-white active:scale-[0.97]'}`}
+                        className={`w-12 h-12 rounded-full border-2 border-xam-teal/20 flex items-center justify-center text-xam-teal transition-[color,background-color,border-color,opacity,transform,translate,scale,rotate] ease-out ${currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : 'hover:border-xam-teal hover:bg-xam-teal hover:text-white active:scale-[0.97]'}`}
                     >
                         <ArrowRight size={18} />
                     </button>
@@ -484,14 +484,14 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                 <div className="flex gap-4">
                     <button 
                         onClick={() => scrollRec('left')}
-                        className="w-14 h-14 rounded-full border-2 border-xam-teal/20 flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,transform] ease-out text-xam-teal active:scale-[0.97] shadow-sm"
+                        className="w-14 h-14 rounded-full border-2 border-xam-teal/20 flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,transform,translate,scale,rotate] ease-out text-xam-teal active:scale-[0.97] shadow-sm"
                         title="Anterior"
                     >
                         <ArrowLeft size={24} />
                     </button>
                     <button 
                         onClick={() => scrollRec('right')}
-                        className="w-14 h-14 rounded-full border-2 border-xam-teal/20 flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,transform] ease-out text-xam-teal active:scale-[0.97] shadow-sm"
+                        className="w-14 h-14 rounded-full border-2 border-xam-teal/20 flex items-center justify-center hover:bg-xam-teal hover:text-white transition-[color,background-color,transform,translate,scale,rotate] ease-out text-xam-teal active:scale-[0.97] shadow-sm"
                         title="Siguiente"
                     >
                         <ArrowRight size={24} />
@@ -516,7 +516,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                             <div className="absolute inset-0 bg-xam-teal/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 ease-[ease] backdrop-blur-[2px]" />
                             <button 
                                 onClick={(e) => { e.stopPropagation(); addToCart(product); }}
-                                className="absolute bottom-10 left-1/2 -translate-x-1/2 px-8 py-4 bg-white text-xam-dark rounded-full font-black text-[10px] uppercase tracking-widest opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-[opacity,transform] duration-200 ease-out shadow-2xl flex items-center gap-2 pointer-events-none group-hover:pointer-events-auto"
+                                className="absolute bottom-10 left-1/2 -translate-x-1/2 px-8 py-4 bg-white text-xam-dark rounded-full font-black text-[10px] uppercase tracking-widest opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-[opacity,transform,translate,scale,rotate] duration-200 ease-out shadow-2xl flex items-center gap-2 pointer-events-none group-hover:pointer-events-auto"
                             >
                                 Rápido Añadir <ShoppingCart size={14} />
                             </button>

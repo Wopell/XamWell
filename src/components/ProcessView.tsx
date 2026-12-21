@@ -172,10 +172,10 @@ export function ProcessView() {
                     <img 
                         src="/images/3D Printing Detail.jpeg" 
                         alt="3D Printing Detail" 
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                        className="absolute inset-0 w-full h-full object-cover motion-safe:group-hover:scale-105 transition-transform duration-300 ease-out" 
                     />
                     <div className="absolute inset-0 bg-xam-teal/10 mix-blend-overlay group-hover:opacity-0 transition-opacity" />
-                    <div className="relative z-10 text-white font-black text-5xl md:text-6xl tracking-tighter opacity-20 transition-transform duration-500">XAMWELL LAB</div>
+                    <div className="relative z-10 text-white font-black text-5xl md:text-6xl tracking-tighter opacity-20">XAMWELL LAB</div>
                 </div>
             </div>
         </div>
@@ -188,7 +188,7 @@ export function ProcessView() {
           href="https://wa.me/541167434033?text=Hola!%20Vengo%20desde%20la%20web%20de%20XamWell.%20Me%20interesa%20saber%20más%20sobre%20vuestro%20proceso."
           target="_blank"
           rel="noreferrer"
-          className="inline-block px-12 py-6 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark transition-[background-color,transform] duration-200 ease-out hover:scale-105 shadow-xl"
+          className="inline-block px-12 py-6 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] duration-200 ease-out hover:scale-105 shadow-xl"
         >
             ¿Dudas? Consultanos por WhatsApp
         </a>

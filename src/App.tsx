@@ -104,7 +104,7 @@ function ProductImage({ src, alt, emoji, className = '', eager = false }: { src?
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setHasError(true)}
-      className={`w-full h-full object-contain transition-transform duration-300 ease-out group-hover:scale-105 group-hover:rotate-2 motion-reduce:transition-none motion-reduce:transform-none ${className}`}
+      className={`w-full h-full object-contain transition-transform duration-300 ease-out motion-safe:group-hover:scale-105 motion-safe:group-hover:rotate-2 ${className}`}
       referrerPolicy="no-referrer"
     />
   );
@@ -482,7 +482,7 @@ export default function App() {
             type="button"
             onClick={() => setIsCartOpen(true)}
             aria-label={cart.length > 0 ? `Abrir carrito, ${cart.length} ${cart.length === 1 ? 'producto' : 'productos'}` : 'Abrir carrito'}
-            className="relative h-11 w-11 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-[background-color,transform] ease-out active:scale-[0.97] shadow-sm"
+            className="relative h-11 w-11 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] shadow-sm"
           >
             <ShoppingCart size={18} aria-hidden="true" />
             {cart.length > 0 && (
@@ -1044,7 +1044,7 @@ export default function App() {
                     setIsCartOpen(false);
                     setCurrentView('checkout');
                   }}
-                  className="w-full bg-xam-teal text-white min-h-16 rounded-full font-black text-base uppercase tracking-[0.12em] hover:bg-xam-dark disabled:opacity-50 disabled:cursor-not-allowed transition-[background-color,transform] ease-out active:scale-[0.97] shadow-lg shadow-xam-teal/20"
+                  className="w-full bg-xam-teal text-white min-h-16 rounded-full font-black text-base uppercase tracking-[0.12em] hover:bg-xam-dark disabled:opacity-50 disabled:cursor-not-allowed transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] shadow-lg shadow-xam-teal/20"
                 >
                   Finalizar compra
                 </button>
