@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useScroll, useTransform, useInView, useSpring 
 import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle, Filter, ChevronDown, ChevronUp, Plus, Minus, Trash2 } from 'lucide-react';
 import { Product } from './types';
 import { PRODUCTS } from './data/products';
+import { DOLAR_BLUE } from './data/pricing';
 import { LoadingScreen } from './components/LoadingScreen';
 import { CollectionView } from './components/CollectionView';
 import { CustomDesignView } from './components/CustomDesignView';
@@ -14,10 +15,6 @@ import { ProfileView } from './components/ProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { MockPaymentView } from './components/MockPaymentView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
-
-// --- CONFIGURACIÓN DE DIVISAS ---
-// Cambia este valor para actualizar la cotización (1 USD = X ARS)
-const DOLAR_BLUE = 1500; 
 
 function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt: string, emoji?: string, color: string, className?: string }) {
   const [hasError, setHasError] = useState(false);
@@ -877,7 +874,6 @@ export default function App() {
           <CheckoutView 
             cart={cart}
             total={cartTotal}
-            dolarBlue={DOLAR_BLUE}
             formatPrice={formatPrice}
             onCancel={() => {
               setCurrentView('collection');
@@ -887,7 +883,7 @@ export default function App() {
               setCurrentView('mock-payment');
             }}
           />
-        ) : currentView === 'mock-payment' ? (
+        ) : import.meta.env.DEV && currentView === 'mock-payment' ? (
           <MockPaymentView 
             cart={cart}
             total={cartTotal}

@@ -6,13 +6,27 @@ import { Product } from '../types';
 interface CheckoutViewProps {
   cart: Product[];
   total: number;
-  dolarBlue: number;
   formatPrice: (price: number | undefined | null) => string;
   onCancel: () => void;
   onRedirectToMock: () => void;
 }
 
-export function CheckoutView({ cart, total, dolarBlue, formatPrice, onCancel, onRedirectToMock }: CheckoutViewProps) {
+const GATEWAY_ERROR = 'No pudimos conectar con Mercado Pago.';
+
+// Solo se envían los ids: los precios y la cotización los calcula el servidor.
+async function requestPreference(cart: Product[]): Promise<{ initPoint?: string; code?: string; error?: string }> {
+  const response = await fetch('/api/create-preference', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ productIds: cart.map((item) => item.id) })
+  });
+  const data = await response.json();
+  return { initPoint: response.ok ? data.init_point : undefined, code: data.code, error: data.error };
+}
+
+export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToMock }: CheckoutViewProps) {
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(false);
@@ -25,29 +39,20 @@ export function CheckoutView({ cart, total, dolarBlue, formatPrice, onCancel, on
     setError('');
     
     try {
-      const response = await fetch('/api/create-preference', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          items: cart,
-          dolarBlue
-        })
-      });
+      const { initPoint, code, error: message } = await requestPreference(cart);
 
-      const data = await response.json();
-      
-      if (response.ok && data.init_point) {
+      if (initPoint) {
         // Redirect directly to the real Mercado Pago checkout screen
-        window.location.href = data.init_point;
-      } else {
-        // If 400 or has fallback flag, it means no token is set
+        window.location.href = initPoint;
+      } else if (import.meta.env.DEV && (code === 'not_configured' || code === 'invalid_credentials')) {
+        // Development only: a shopper must never be asked for the store's token
         setNeedsTokenSetup(true);
+      } else {
+        setError(message || GATEWAY_ERROR);
       }
     } catch (err) {
       console.error('Checkout creation failed:', err);
-      setNeedsTokenSetup(true);
+      setError(GATEWAY_ERROR);
     } finally {
       setLoading(false);
     }
@@ -80,20 +85,10 @@ export function CheckoutView({ cart, total, dolarBlue, formatPrice, onCancel, on
 
       if (response.ok) {
         // Retry checkout creation now that token is saved in memory & .env
-        const prefResponse = await fetch('/api/create-preference', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            items: cart,
-            dolarBlue
-          })
-        });
-        const prefData = await prefResponse.json();
+        const { initPoint } = await requestPreference(cart);
         
-        if (prefResponse.ok && prefData.init_point) {
-          window.location.href = prefData.init_point;
+        if (initPoint) {
+          window.location.href = initPoint;
         } else {
           setError('El token fue guardado, pero Mercado Pago lo rechazó por no ser un token válido.');
         }
@@ -164,7 +159,7 @@ export function CheckoutView({ cart, total, dolarBlue, formatPrice, onCancel, on
               <p className="text-sm font-black uppercase tracking-widest text-xam-teal">Generando Pago Seguro...</p>
               <p className="text-xs text-xam-teal/60 font-semibold">Iniciando conexión cifrada con Mercado Pago Checkout Pro</p>
             </div>
-          ) : needsTokenSetup ? (
+          ) : import.meta.env.DEV && needsTokenSetup ? (
             <div className="space-y-6">
               <div>
                 <h3 className="text-xl font-black uppercase tracking-tight text-xam-dark">Configurar Pasarela de Pagos</h3>
@@ -238,6 +233,26 @@ export function CheckoutView({ cart, total, dolarBlue, formatPrice, onCancel, on
                   className="text-[10px] font-black uppercase tracking-widest text-xam-teal/60 hover:text-xam-teal transition-colors cursor-pointer"
                 >
                   Probar con Simulación Local (Sin credenciales)
+                </button>
+              </div>
+            </div>
+          ) : error ? (
+            <div role="alert" className="text-center space-y-4 py-12">
+              <AlertCircle size={40} className="text-red-600 mx-auto" />
+              <h3 className="text-xl font-black uppercase tracking-tight text-xam-dark">No se pudo iniciar el pago</h3>
+              <p className="text-sm text-xam-dark font-medium">{error} No se realizó ningún cobro.</p>
+              <div className="flex flex-col items-center gap-4 pt-4">
+                <button
+                  onClick={initiateCheckout}
+                  className="w-full max-w-xs py-4 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-colors shadow-md cursor-pointer"
+                >
+                  Reintentar
+                </button>
+                <button
+                  onClick={onCancel}
+                  className="text-xs font-bold text-xam-teal hover:underline cursor-pointer"
+                >
+                  Volver al carrito
                 </button>
               </div>
             </div>

@@ -1,5 +1,5 @@
-import { Product } from '../types';
-import { PRICING } from './pricing';
+import type { Product } from '../types';
+import { PRICING } from './pricing.js';
 
 // Helper to extract tier from image filename (e.g., "Muffin1-A.webp" -> "A")
 const getPriceByTier = (imagePath: string): number => {

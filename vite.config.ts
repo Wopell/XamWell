@@ -4,7 +4,6 @@ import path from 'path';
 import fs from 'fs';
 import {defineConfig, loadEnv} from 'vite';
 import bodyParser from 'body-parser';
-import { MercadoPagoConfig, Preference } from 'mercadopago';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
@@ -79,51 +78,19 @@ export default defineConfig(({mode}) => {
               return;
             }
 
+            // Same code as the Vercel function (api/create-preference.ts). Loaded
+            // through Vite so price edits apply without restarting the server.
             try {
-              const { items, dolarBlue } = (req as any).body;
-              
-              // Read from env.MERCADOPAGO_ACCESS_TOKEN first, fall back to process.env
-              const accessToken = env.MERCADOPAGO_ACCESS_TOKEN || process.env.MERCADOPAGO_ACCESS_TOKEN;
-              
-              if (!accessToken || accessToken.trim() === '') {
-                res.statusCode = 400;
-                res.setHeader('Content-Type', 'application/json');
-                res.end(JSON.stringify({ error: 'No token configured', fallback: true }));
-                return;
-              }
-              
-              const client = new MercadoPagoConfig({ accessToken });
-              const preference = new Preference(client);
-
-              const appUrl = env.APP_URL || 'http://localhost:3000';
-              const isSecure = appUrl.startsWith('https://');
-
-              const getCallbackUrl = (status: string) => {
-                const targetUrl = `${appUrl}/?status=${status}`;
-                if (isSecure) return targetUrl;
-                return `https://httpbin.org/redirect-to?url=${encodeURIComponent(targetUrl)}`;
-              };
-
-              const result = await preference.create({
-                body: {
-                  items: items.map((item: any) => ({
-                    id: item.id,
-                    title: item.name,
-                    quantity: 1,
-                    unit_price: Number((item.price * dolarBlue).toFixed(2)),
-                    currency_id: 'ARS'
-                  })),
-                  back_urls: {
-                    success: getCallbackUrl('success'),
-                    failure: getCallbackUrl('failure'),
-                    pending: getCallbackUrl('pending')
-                  },
-                  auto_return: 'approved'
-                }
+              const { createCheckout } = await server.ssrLoadModule('/server/checkout.ts') as typeof import('./server/checkout');
+              const { status, body } = await createCheckout((req as any).body, {
+                accessToken: env.MERCADOPAGO_ACCESS_TOKEN || process.env.MERCADOPAGO_ACCESS_TOKEN,
+                appUrl: env.APP_URL,
+                localDev: true
               });
 
+              res.statusCode = status;
               res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ init_point: result.init_point }));
+              res.end(JSON.stringify(body));
             } catch (err: any) {
               console.error('Error creating preference:', err);
               res.statusCode = 500;
