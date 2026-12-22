@@ -4,6 +4,7 @@ import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } f
 import { Product } from './types';
 import { PRODUCTS } from './data/products';
 import { DOLAR_BLUE } from './data/pricing';
+import { whatsappUrl } from './data/contact';
 import { LoadingScreen } from './components/LoadingScreen';
 import { CollectionView } from './components/CollectionView';
 import { CustomDesignView } from './components/CustomDesignView';
@@ -846,7 +847,7 @@ export default function App() {
             <div className="max-w-[200px] md:max-w-[240px] h-px bg-xam-cream/15" />
 
             <div className="flex gap-2 -ml-3">
-              <a href="https://wa.me/5491122334455" target="_blank" rel="noreferrer" aria-label="WhatsApp" className="h-11 w-11 flex items-center justify-center rounded-full text-xam-mist hover:text-xam-lime transition-colors">
+              <a href={whatsappUrl()} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="h-11 w-11 flex items-center justify-center rounded-full text-xam-mist hover:text-xam-lime transition-colors">
                 <MessageCircle size={20} aria-hidden="true" />
               </a>
               <a href="https://instagram.com/xamwell.official" target="_blank" rel="noreferrer" aria-label="Instagram" className="h-11 w-11 flex items-center justify-center rounded-full text-xam-mist hover:text-xam-lime transition-colors">

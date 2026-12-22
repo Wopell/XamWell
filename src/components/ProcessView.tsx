@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { Settings, Cpu, Layers, Zap, CheckCircle2, Box, Wind, Gauge } from 'lucide-react';
 import { EASE_OUT } from '../lib/motion';
+import { whatsappUrl } from '../data/contact';
 
 export function ProcessView() {
   const steps = [
@@ -185,7 +186,7 @@ export function ProcessView() {
       <section className="py-24 text-center space-y-8">
         <h3 className="text-3xl font-black tracking-tighter uppercase text-xam-dark/20">Comprometidos con la Calidad</h3>
         <a 
-          href="https://wa.me/541167434033?text=Hola!%20Vengo%20desde%20la%20web%20de%20XamWell.%20Me%20interesa%20saber%20más%20sobre%20vuestro%20proceso."
+          href={whatsappUrl('Hola! Vengo desde la web de XamWell. Me interesa saber más sobre vuestro proceso.')}
           target="_blank"
           rel="noreferrer"
           className="inline-block px-12 py-6 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] duration-200 ease-out hover:scale-105 shadow-xl"

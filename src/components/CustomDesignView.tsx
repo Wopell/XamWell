@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Instagram, MessageCircle, Send, Link as LinkIcon, FileText, User, Mail, MessageSquare, Upload, X, CheckCircle2 } from 'lucide-react';
 import { useForm, ValidationError } from '@formspree/react';
 import { EASE_OUT } from '../lib/motion';
+import { whatsappUrl } from '../data/contact';
 
 export function CustomDesignView() {
   const [formData, setFormData] = useState({
@@ -128,7 +129,7 @@ export function CustomDesignView() {
               </a>
 
               <a 
-                href="https://wa.me/xamwell" 
+                href={whatsappUrl()}
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="group p-8 bg-white border-2 border-transparent hover:border-xam-teal/10 rounded-[3rem] shadow-sm hover:shadow-2xl transition-[border-color,box-shadow] duration-200 ease-[ease] space-y-6"
