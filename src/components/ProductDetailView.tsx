@@ -28,7 +28,7 @@ export function ProductDetailView({
   const [activeImage, setActiveImage] = useState(product.image);
   const [reviews, setReviews] = useState<DbReview[]>([]);
   const [newReview, setNewReview] = useState({ rating: 5, comment: '' });
-  const [isBuyer, setIsBuyer] = useState(false);
+  const [purchaseOrderId, setPurchaseOrderId] = useState<string | null>(null);
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
 
   // Sync active image and load real persistent reviews when product or currentUser changes
@@ -45,13 +45,12 @@ export function ProductDetailView({
 
       if (currentUser) {
         try {
-          const hasBought = await dbService.checkIfUserBoughtProduct(currentUser.uid, product.id);
-          setIsBuyer(hasBought);
+          setPurchaseOrderId(await dbService.findPurchase(currentUser.uid, product.id));
         } catch (err) {
           console.error('Error checking buyer status:', err);
         }
       } else {
-        setIsBuyer(false);
+        setPurchaseOrderId(null);
       }
     };
     
@@ -105,7 +104,7 @@ export function ProductDetailView({
         currentUser.displayName || currentUser.email.split('@')[0],
         newReview.rating,
         newReview.comment,
-        isBuyer
+        purchaseOrderId
       );
 
       setReviews(prev => [review, ...prev]);
@@ -338,7 +337,7 @@ export function ProductDetailView({
                         <span className="text-xs font-black text-xam-teal">{currentUser.displayName}</span>
                       </div>
                       
-                      {isBuyer ? (
+                      {purchaseOrderId ? (
                         <span className="inline-flex items-center gap-1 text-[8px] font-black text-green-600 bg-green-50 px-2 py-0.5 rounded uppercase tracking-wider">
                           <CheckCircle2 size={10} /> Comprador Verificado
                         </span>

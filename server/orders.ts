@@ -35,6 +35,8 @@ export interface PublicOrder {
 }
 
 export interface StoredOrder extends PublicOrder {
+  /** Without repeats. firestore.rules reads it to allow "verified purchase" reviews. */
+  productIds: string[];
   email: string | null;
   paymentId: string | null;
   /** Other approved payments for the same order, to be refunded. */
@@ -99,6 +101,7 @@ export async function createOrder(
     userId: buyer.uid,
     email: buyer.email,
     items: products.map(({ id, name, price, image = '', color, emoji = '' }) => ({ id, name, price, image, color, emoji })),
+    productIds: [...new Set(products.map((product) => product.id))],
     total,
     totalArs: Number((total * exchangeRate).toFixed(2)),
     exchangeRate,

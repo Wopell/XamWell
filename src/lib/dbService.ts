@@ -1,6 +1,6 @@
 import { db, auth } from './firebase';
 import type { Delivery } from './delivery';
-import { collection, addDoc, getDocs, query, where, orderBy, doc, setDoc, getDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, orderBy, doc, setDoc, getDoc, writeBatch } from 'firebase/firestore';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
@@ -294,7 +294,7 @@ export const dbService = {
     return reviews.filter((r: DbReview) => r.productId === productId).reverse();
   },
 
-  async submitReview(productId: string, userId: string, userName: string, rating: number, comment: string, verified: boolean): Promise<DbReview> {
+  async submitReview(productId: string, userId: string, userName: string, rating: number, comment: string, purchaseOrderId: string | null): Promise<DbReview> {
     const review: DbReview = {
       id: 'rev-' + Math.random().toString(36).substr(2, 9),
       productId,
@@ -303,13 +303,17 @@ export const dbService = {
       rating,
       comment,
       date: new Date().toLocaleDateString('es-AR'),
-      verified,
+      verified: purchaseOrderId !== null,
       likes: 0
     };
 
     if (!useFallback) {
       try {
-        await setDoc(doc(db, 'reviews', review.id), review);
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'reviews', review.id), review);
+        // firestore.rules comprueba la compra con este pedido. Va aparte porque la reseña es pública.
+        if (purchaseOrderId) batch.set(doc(db, 'reviews', review.id, 'private', 'purchase'), { orderId: purchaseOrderId });
+        await batch.commit();
         return review;
       } catch (e) {
         console.warn('Firestore submitReview failed, falling back to LocalStorage', e);
@@ -324,8 +328,9 @@ export const dbService = {
     return review;
   },
 
-  async checkIfUserBoughtProduct(userId: string, productId: string): Promise<boolean> {
+  /** Número de un pedido pagado del usuario que incluye el producto, o null si no lo compró. */
+  async findPurchase(userId: string, productId: string): Promise<string | null> {
     const orders = await this.getUserOrders(userId);
-    return orders.some(order => order.paymentState === 'approved' && order.items.some(item => item.id === productId));
+    return orders.find(order => order.paymentState === 'approved' && order.items.some(item => item.id === productId))?.id ?? null;
   }
 };
