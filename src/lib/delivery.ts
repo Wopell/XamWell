@@ -77,3 +77,20 @@ export function validateDelivery(input: unknown): { delivery: Delivery; errors: 
 export function deliveryAddress({ street, apartment, city, province, postalCode }: Delivery): string {
   return [street, apartment, city, `${province} (${postalCode})`].filter(Boolean).join(', ');
 }
+
+/**
+ * Número argentino en el formato de wa.me (54 + 9 + área + número). La gente lo
+ * escribe con 0, con 15, con +54… Devuelve null si no se puede interpretar.
+ */
+export function toWhatsappNumber(phone: string): string | null {
+  let digits = phone.replace(/\D/g, '').replace(/^00/, '');
+  if (digits.startsWith('54') && digits.length >= 12) digits = digits.slice(2);
+  digits = digits.replace(/^0/, '');
+  if (digits.length === 11 && digits.startsWith('9')) digits = digits.slice(1);
+  if (digits.length === 12) {
+    // Área + 15 + número. Las áreas tienen 2, 3 o 4 dígitos; la única de 2 es 11.
+    const areaLength = digits.startsWith('1115') ? 2 : [3, 4].find((n) => digits.startsWith('15', n));
+    if (areaLength) digits = digits.slice(0, areaLength) + digits.slice(areaLength + 2);
+  }
+  return digits.length === 10 ? `549${digits}` : null;
+}

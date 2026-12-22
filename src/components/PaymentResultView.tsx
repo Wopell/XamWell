@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, Clock, Loader2, LogIn } from 'lucide-react';
 import { dbService, DbOrder, PaymentState, UserProfile } from '../lib/dbService';
 import { EASE_OUT } from '../lib/motion';
+import { formatArs } from '../lib/orderDisplay';
 import { DeliverySummary } from './DeliverySummary';
 
 export interface PaymentReturn {
@@ -28,8 +29,6 @@ type Screen = 'checking' | 'signed-out' | 'not-found' | 'error' | PaymentState;
 
 // Mercado Pago puede tardar unos segundos en mostrar un pago recién hecho.
 const RETRY_DELAYS_MS = [2000, 3000, 4000];
-
-const formatArs = (value: number) => `ARS ${value.toLocaleString('es-AR')}`;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

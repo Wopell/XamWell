@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { User, LogOut, Package, Calendar, ArrowLeft } from 'lucide-react';
-import { UserProfile, DbOrder, PaymentState, dbService } from '../lib/dbService';
+import { UserProfile, DbOrder, dbService } from '../lib/dbService';
+import { formatArs, orderBadge } from '../lib/orderDisplay';
 import { EASE_OUT } from '../lib/motion';
 import { DeliverySummary } from './DeliverySummary';
 import { PRODUCTS } from '../data/products';
@@ -11,21 +12,13 @@ interface ProfileViewProps {
   currentUser: UserProfile;
   orders: DbOrder[];
   onLogout: () => void;
+  /** Solo en los dispositivos donde se abrió la página de pedidos con la cuenta de la tienda. */
+  onManageOrders?: () => void;
   onSelectProduct: (product: Product) => void;
   onBack: () => void;
 }
 
-const STATE_BADGE: Partial<Record<PaymentState, { label: string; className: string }>> = {
-  approved: { label: 'Pagado', className: 'text-green-700 bg-green-50' },
-  pending: { label: 'Pago pendiente', className: 'text-amber-800 bg-amber-50' },
-  review: { label: 'En revisión', className: 'text-amber-800 bg-amber-50' },
-  refunded: { label: 'Devuelto', className: 'text-xam-muted bg-xam-stone/30' },
-};
-
-// Lo que se cobró de verdad, aunque después cambie la cotización.
-const formatArs = (value: number) => `ARS ${value.toLocaleString('es-AR')}`;
-
-export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, onBack }: ProfileViewProps) {
+export function ProfileView({ currentUser, orders, onLogout, onManageOrders, onSelectProduct, onBack }: ProfileViewProps) {
   const handleLogoutClick = async () => {
     try {
       await dbService.logout();
@@ -89,6 +82,16 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, on
                 </div>
               </div>
 
+              {onManageOrders && (
+                <button
+                  type="button"
+                  onClick={onManageOrders}
+                  className="w-full min-h-12 mb-3 bg-xam-teal text-white hover:bg-xam-dark rounded-full label-caps transition-colors flex items-center justify-center gap-2"
+                >
+                  <Package size={16} aria-hidden="true" /> Pedidos de la tienda
+                </button>
+              )}
+
               <button 
                 onClick={handleLogoutClick}
                 className="w-full py-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-full font-black text-[10px] uppercase tracking-widest transition-colors cursor-pointer flex items-center justify-center gap-2"
@@ -130,8 +133,8 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, on
                         <span className="text-sm font-black text-xam-teal block tabular-nums">{order.id}</span>
                         <span className="text-xs font-bold text-xam-muted block">{order.date}</span>
                       </div>
-                      <span className={`label-caps px-3 py-1 rounded-full ${STATE_BADGE[order.paymentState]?.className ?? ''}`}>
-                        {STATE_BADGE[order.paymentState]?.label}
+                      <span className={`label-caps px-3 py-1 rounded-full ${orderBadge(order).className}`}>
+                        {orderBadge(order).label}
                       </span>
                     </div>
 
@@ -166,7 +169,7 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, on
                       })}
                     </div>
 
-                    {order.paymentState !== 'refunded' && <DeliverySummary delivery={order.delivery} />}
+                    {order.paymentState !== 'refunded' && <DeliverySummary delivery={order.delivery} isDone={order.fulfilled} />}
 
                     <div className="flex justify-between items-baseline">
                       <span className="text-[9px] font-black uppercase tracking-wider opacity-40">{order.paymentState === 'approved' ? 'Monto total pagado' : 'Monto total'}</span>

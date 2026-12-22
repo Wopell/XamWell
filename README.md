@@ -36,6 +36,7 @@ Set these in **Project Settings → Environment Variables**, then redeploy
 | `MERCADOPAGO_ACCESS_TOKEN` | Yes | Access token from the [Mercado Pago developer panel](https://www.mercadopago.com.ar/developers/panel). Use the `APP_USR-…` token for Production and test credentials for Preview. Mark it as Sensitive. |
 | `APP_URL` | Yes | Public URL of the store, starting with `https://`. Shoppers return here after paying, and Mercado Pago sends its payment notifications here. |
 | `FIREBASE_SERVICE_ACCOUNT` | Yes | Lets the server save orders. Firebase console → Project settings → Service accounts → **Generate new private key**, then paste the whole JSON file as the value. Mark it as Sensitive. |
+| `ADMIN_UIDS` | To see orders | Firebase user ids allowed to open the orders page, separated by commas. See [Orders page](#orders-page). |
 | `MERCADOPAGO_WEBHOOK_SECRET` | No | Secret key from your Mercado Pago app → Webhooks. When set, notifications without a valid signature are refused. |
 
 If a required one is missing, shoppers see an error with a retry button and the
@@ -68,12 +69,29 @@ and any registered user can write themselves a paid order.
 | `refunded` | Refunded or charged back. |
 | `review` | In dispute, or the amount doesn't cover the order. Check it by hand. |
 
+### Orders page
+
+The store owner manages orders at `/?ver=pedidos`: what to send, to whom and
+where, with a button to mark each order as sent and another to message the buyer
+on WhatsApp. To get access:
+
+1. Sign up in the store and open `/?ver=pedidos`. The page shows your account id.
+2. Add that id to `ADMIN_UIDS` in Vercel and redeploy.
+
+Access goes by account id because Firebase doesn't verify emails at sign-up, so
+an email alone doesn't prove who someone is. After the first visit, the profile
+also shows a "Pedidos de la tienda" button on that device.
+
+### In the database
+
 To ship an order, look at `delivery`: `method` is `shipping` or `pickup`, and
 `phone` is the WhatsApp number to arrange it. Shipping isn't charged at checkout;
 the form tells shoppers its cost is arranged separately (`src/components/DeliveryForm.tsx`).
 
 The buyer's email is in `email`. An order paid twice lists the extra payments in
-`duplicatePaymentIds`, so you can refund them.
+`duplicatePaymentIds`, so you can refund them. `fulfilled` is true once it was
+sent or handed over. `todoAt` and `listedAt` are what the orders page sorts by:
+`todoAt` exists only while there is something to do with the order.
 
 Test payments may not trigger notifications, and Vercel's Deployment Protection
 blocks them on preview deployments. Returning to the store still records the

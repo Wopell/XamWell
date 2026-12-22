@@ -5,6 +5,7 @@ export const serverEnv = () => ({
   accessToken: process.env.MERCADOPAGO_ACCESS_TOKEN,
   webhookSecret: process.env.MERCADOPAGO_WEBHOOK_SECRET,
   appUrl: process.env.APP_URL,
+  adminUids: process.env.ADMIN_UIDS,
   backend: getOrderBackend(process.env.FIREBASE_SERVICE_ACCOUNT),
 });
 

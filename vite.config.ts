@@ -199,6 +199,11 @@ export default defineConfig(({mode}) => {
             return createCheckout(body, { ...shared, appUrl: env.APP_URL, localDev: true });
           });
 
+          route('/api/admin-orders', async (body, shared) => {
+            const { handleAdminOrders } = await server.ssrLoadModule('/server/adminOrders.ts') as typeof import('./server/adminOrders');
+            return handleAdminOrders(body, { ...shared, adminUids: env.ADMIN_UIDS });
+          });
+
           route('/api/confirm-payment', async (body, shared) => {
             const { confirmPayment } = await server.ssrLoadModule('/server/payments.ts') as typeof import('./server/payments');
             return confirmPayment(body, shared);

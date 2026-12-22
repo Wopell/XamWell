@@ -31,7 +31,22 @@ export interface DbOrder {
   date: string;
   delivery: Delivery;
   paymentState: PaymentState;
+  /** Enviado o entregado. */
+  fulfilled: boolean;
 }
+
+/** Lo que ve la tienda (server/adminOrders.ts). */
+export interface AdminOrder extends DbOrder {
+  email: string | null;
+  paymentId: string | null;
+  duplicatePaymentIds: string[];
+  createdAt: number;
+  todo: boolean;
+}
+
+export type AdminRequest =
+  | { action: 'list'; view: 'todo' | 'all'; cursor?: string }
+  | { action: 'fulfill'; orderId: string; fulfilled: boolean };
 
 export interface DbReview {
   id: string;
@@ -228,18 +243,28 @@ export const dbService = {
   },
 
   /** Le pide al servidor que verifique con Mercado Pago el pago de un pedido. */
-  async confirmPayment(orderId: string, paymentId: string | null): Promise<{ order?: DbOrder; code?: string }> {
+  confirmPayment(orderId: string, paymentId: string | null): Promise<{ order?: DbOrder; code?: string }> {
+    return this.callServer('/api/confirm-payment', { orderId, paymentId: paymentId ?? undefined });
+  },
+
+  /** Pedidos de la tienda. El servidor solo responde a las cuentas de ADMIN_UIDS. */
+  adminOrders(request: AdminRequest): Promise<{ orders?: AdminOrder[]; nextCursor?: string | null; order?: AdminOrder; code?: string; error?: string }> {
+    return this.callServer('/api/admin-orders', request);
+  },
+
+  /** Llama a una función de api/ con la sesión actual. Nunca lanza: los errores vienen en `code`. */
+  async callServer(url: string, body: unknown): Promise<any> {
     try {
       const token = await this.getIdToken();
-      const response = await fetch('/api/confirm-payment', {
+      const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ orderId, paymentId: paymentId ?? undefined }),
+        body: JSON.stringify(body),
       });
       return await response.json();
     } catch (e) {
-      console.error('Error confirming payment:', e);
-      return { code: 'server_error' };
+      console.error(`Error calling ${url}:`, e);
+      return { code: 'server_error', error: 'No pudimos conectar con el servidor.' };
     }
   },
 

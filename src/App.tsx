@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } from 'lucide-react';
 import { Product } from './types';
@@ -20,6 +20,9 @@ import { dbService, UserProfile, DbOrder } from './lib/dbService';
 import { EASE_OUT, EASE_DRAWER } from './lib/motion';
 import { DELIVERY_DRAFT_KEY } from './lib/delivery';
 
+// Aparte del resto: los clientes no la descargan.
+const AdminOrdersView = lazy(() => import('./components/AdminOrdersView'));
+
 type View =
   | 'home'
   | 'collection'
@@ -30,6 +33,7 @@ type View =
   | 'profile'
   | 'checkout'
   | 'payment-result'
+  | 'admin-orders'
   | 'mock-payment';
 
 // --- SELECCIÓN DE LA HOME ---
@@ -43,6 +47,8 @@ const HOME_GRID_SIZE = 8;
 const INTRO_SEEN_KEY = 'xamwell_intro_seen';
 const CART_KEY = 'xamwell_cart';
 const LAST_ORDER_KEY = 'xamwell_last_order';
+// Solo muestra el acceso a los pedidos en este dispositivo. El permiso lo da el servidor.
+const ADMIN_KEY = 'xamwell_admin';
 
 const NAV_ITEMS: { view: View; label: string }[] = [
   { view: 'collection', label: 'Colección' },
@@ -69,8 +75,19 @@ const readPaymentReturn = (): PaymentReturn | null => {
   return result ? { result, orderId: params.get('pedido'), paymentId: params.get('payment_id') } : null;
 };
 
+// Página de pedidos de la tienda: /?ver=pedidos
+const isAdminUrl = () => new URLSearchParams(window.location.search).get('ver') === 'pedidos';
+
+const readAdminFlag = () => {
+  try {
+    return localStorage.getItem(ADMIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
 const shouldPlayIntro = () => {
-  if (readPaymentReturn()) return false;
+  if (readPaymentReturn() || isAdminUrl()) return false;
   try {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     return sessionStorage.getItem(INTRO_SEEN_KEY) !== '1';
@@ -188,7 +205,8 @@ function ProductCard({
 export default function App() {
   const [isLoading, setIsLoading] = useState(shouldPlayIntro);
   const [paymentReturn] = useState(readPaymentReturn);
-  const [currentView, setCurrentView] = useState<View>(paymentReturn ? 'payment-result' : 'home');
+  const [currentView, setCurrentView] = useState<View>(paymentReturn ? 'payment-result' : isAdminUrl() ? 'admin-orders' : 'home');
+  const [isAdminDevice, setIsAdminDevice] = useState(readAdminFlag);
   const [collectionCategory, setCollectionCategory] = useState('Todos');
   const [focusCollectionSearch, setFocusCollectionSearch] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -240,9 +258,9 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Al salir del resultado del pago, la URL vuelve a estar limpia.
+  // Al salir del resultado del pago o de los pedidos, la URL vuelve a estar limpia.
   useEffect(() => {
-    if (paymentReturn && currentView !== 'payment-result') {
+    if ((paymentReturn && currentView !== 'payment-result') || (isAdminUrl() && currentView !== 'admin-orders' && currentView !== 'login')) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, [currentView, paymentReturn]);
@@ -734,10 +752,13 @@ export default function App() {
               onLogout={() => {
                 // La dirección no debe quedar para quien use después esta pestaña.
                 sessionStorage.removeItem(DELIVERY_DRAFT_KEY);
+                localStorage.removeItem(ADMIN_KEY);
+                setIsAdminDevice(false);
                 setCurrentUser(null);
                 setUserOrders([]);
                 setCurrentView('collection');
               }}
+              onManageOrders={isAdminDevice ? () => goTo('admin-orders') : undefined}
               onSelectProduct={(p) => setSelectedProduct(p)}
               onBack={() => setCurrentView('collection')}
             />
@@ -770,6 +791,25 @@ export default function App() {
             lastDelivery={userOrders[0]?.delivery}
             buyerName={currentUser?.displayName ?? ''}
           />
+        ) : currentView === 'admin-orders' ? (
+          <Suspense fallback={<div className="min-h-[80vh]" />}>
+            <AdminOrdersView
+              currentUser={currentUser}
+              authReady={authReady}
+              onLogin={() => {
+                setViewAfterLogin('admin-orders');
+                setCurrentView('login');
+              }}
+              onAuthorized={() => {
+                try {
+                  localStorage.setItem(ADMIN_KEY, '1');
+                } catch {
+                  /* sin localStorage se entra por la URL */
+                }
+                setIsAdminDevice(true);
+              }}
+            />
+          </Suspense>
         ) : currentView === 'payment-result' && paymentReturn ? (
           <PaymentResultView
             payment={paymentReturn}

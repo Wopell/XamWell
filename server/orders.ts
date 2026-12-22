@@ -1,7 +1,7 @@
 // Orders in Firestore. An order is written before the shopper leaves to pay and
 // only changes state with what Mercado Pago's API says about its payment.
 import { randomUUID } from 'node:crypto';
-import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore, type Timestamp } from 'firebase-admin/firestore';
 import type { Delivery } from '../src/lib/delivery.js';
 import type { Product } from '../src/types.js';
 import type { Buyer } from './firebaseAdmin.js';
@@ -30,11 +30,20 @@ export interface PublicOrder {
   date: string;
   delivery: Delivery;
   paymentState: PaymentState;
+  /** Shipped or handed over. Set by the store owner. */
+  fulfilled: boolean;
 }
 
-interface StoredOrder extends PublicOrder {
+export interface StoredOrder extends PublicOrder {
   email: string | null;
   paymentId: string | null;
+  /** Other approved payments for the same order, to be refunded. */
+  duplicatePaymentIds?: string[];
+  createdAt?: Timestamp;
+  /** Since when the order is in the owner's list. Missing on abandoned checkouts. */
+  listedAt?: Timestamp;
+  /** Present only while the owner has something to do with the order. */
+  todoAt?: Timestamp;
 }
 
 /** The fields we use from Mercado Pago's payment resource. */
@@ -64,14 +73,17 @@ const SETTLED = new Set<PaymentState>(['approved', 'refunded', 'review']);
 
 export const isSettled = (state: PaymentState) => SETTLED.has(state);
 
+/** There is money in, so the owner can send the order. */
+export const isPaid = (state: PaymentState) => state === 'approved' || state === 'review';
+
 const orderRef = (db: Firestore, id: string) => db.collection('orders').doc(id);
 
 const ORDER_ID = /^XW-[0-9A-F]{10}$/;
 export const isOrderId = (value: unknown): value is string => typeof value === 'string' && ORDER_ID.test(value);
 
 export function toPublicOrder(order: StoredOrder): PublicOrder {
-  const { id, userId, items, total, totalArs, exchangeRate, date, delivery, paymentState } = order;
-  return { id, userId, items, total, totalArs, exchangeRate, date, delivery, paymentState };
+  const { id, userId, items, total, totalArs, exchangeRate, date, delivery, paymentState, fulfilled } = order;
+  return { id, userId, items, total, totalArs, exchangeRate, date, delivery, paymentState, fulfilled };
 }
 
 /** `products` has one entry per unit. */
@@ -93,6 +105,7 @@ export async function createOrder(
     date: new Date().toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }),
     delivery,
     paymentState: 'created',
+    fulfilled: false,
     paymentId: null,
   };
 
@@ -137,7 +150,10 @@ export async function applyPayment(db: Firestore, payment: GatewayPayment): Prom
       if (isSettled(order.paymentState)) {
         if (state === 'approved') {
           console.error(`[orders] ${orderId} was paid twice. Refund payment ${paymentId}.`);
-          tx.update(ref, { duplicatePaymentIds: FieldValue.arrayUnion(paymentId) });
+          tx.update(ref, {
+            duplicatePaymentIds: FieldValue.arrayUnion(paymentId),
+            todoAt: order.todoAt ?? FieldValue.serverTimestamp(),
+          });
         }
         return order;
       }
@@ -148,9 +164,14 @@ export async function applyPayment(db: Firestore, payment: GatewayPayment): Prom
     if (order.paymentId === paymentId && order.paymentState === state) return order;
 
     const change = { paymentState: state, paymentId };
+    const now = FieldValue.serverTimestamp();
+    const isListed = state !== 'rejected';
     tx.update(ref, {
       ...change,
-      updatedAt: FieldValue.serverTimestamp(),
+      updatedAt: now,
+      ...(isListed && !order.listedAt ? { listedAt: now } : {}),
+      // A dispute needs the owner even if the order was already sent.
+      todoAt: state === 'review' || (state === 'approved' && !order.fulfilled) ? (order.todoAt ?? now) : FieldValue.delete(),
       ...(state === 'approved' ? { paidAt: payment.date_approved ?? new Date().toISOString() } : {}),
     });
     return { ...order, ...change };
