@@ -3,6 +3,7 @@ import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } from 'lucide-react';
 import { Product } from './types';
 import { PRODUCTS } from './data/products';
+import { DOLAR_BLUE } from './data/pricing';
 import { LoadingScreen } from './components/LoadingScreen';
 import { CollectionView } from './components/CollectionView';
 import { CustomDesignView } from './components/CustomDesignView';
@@ -15,10 +16,6 @@ import { CheckoutView } from './components/CheckoutView';
 import { MockPaymentView } from './components/MockPaymentView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
 import { EASE_OUT, EASE_DRAWER } from './lib/motion';
-
-// --- CONFIGURACIÓN DE DIVISAS ---
-// Cambia este valor para actualizar la cotización (1 USD = X ARS)
-const DOLAR_BLUE = 1500;
 
 type View =
   | 'home'
@@ -758,7 +755,6 @@ export default function App() {
           <CheckoutView
             cart={cart}
             total={cartTotal}
-            dolarBlue={DOLAR_BLUE}
             formatPrice={formatPrice}
             onCancel={() => {
               setCurrentView('collection');
@@ -768,7 +764,7 @@ export default function App() {
               setCurrentView('mock-payment');
             }}
           />
-        ) : currentView === 'mock-payment' ? (
+        ) : import.meta.env.DEV && currentView === 'mock-payment' ? (
           <MockPaymentView
             cart={cart}
             total={cartTotal}
