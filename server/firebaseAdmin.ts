@@ -1,5 +1,9 @@
 // Server-side Firebase: checks who is buying and is the only writer of orders.
 // The Admin SDK bypasses firestore.rules, so browsers can be denied all writes.
+//
+// firebase-admin stays on version 13: 14 loads an ES module with require(), which
+// Vercel rejects (ERR_REQUIRE_ESM) even though Node accepts it locally. To check a
+// new version, load the api/ files with `node --no-experimental-require-module`.
 import { cert, getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
