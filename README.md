@@ -25,8 +25,12 @@ and the simulated payment it links to, exist only in `npm run dev`.
 
 ## Deploy to Vercel
 
-Vercel detects the Vite build and publishes each file in `api/` as a serverless
-function. No `vercel.json` is needed. Use Node.js 22 or newer.
+Vercel builds the store with Vite and publishes each file in `api/` as a serverless
+function. `vercel.json` sets the framework, because the Vercel project was created
+from an uploaded folder and would publish `public/` instead of the build. Use
+Node.js 22 or newer.
+
+Pushes to `main` go live. Pushes to any other branch get their own preview URL.
 
 Set these in **Project Settings → Environment Variables**, then redeploy
 (changes don't reach deployments that already exist):
