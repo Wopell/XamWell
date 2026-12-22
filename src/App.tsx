@@ -14,6 +14,7 @@ import { LoginView } from './components/LoginView';
 import { ProfileView } from './components/ProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { MockPaymentView } from './components/MockPaymentView';
+import { PaymentResultView, PaymentReturn } from './components/PaymentResultView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
 import { EASE_OUT, EASE_DRAWER } from './lib/motion';
 
@@ -26,6 +27,7 @@ type View =
   | 'login'
   | 'profile'
   | 'checkout'
+  | 'payment-result'
   | 'mock-payment';
 
 // --- SELECCIÓN DE LA HOME ---
@@ -38,6 +40,7 @@ const HOME_GRID_SIZE = 8;
 
 const INTRO_SEEN_KEY = 'xamwell_intro_seen';
 const CART_KEY = 'xamwell_cart';
+const LAST_ORDER_KEY = 'xamwell_last_order';
 
 const NAV_ITEMS: { view: View; label: string }[] = [
   { view: 'collection', label: 'Colección' },
@@ -57,7 +60,15 @@ const HERO_PICKS = pickProducts(HERO_PICK_IDS, 0);
 const FEATURED_PICKS = pickProducts(FEATURED_PICK_IDS, 4);
 const MIN_PRICE = Math.min(...PRODUCTS.map((p) => p.price));
 
+// Mercado Pago devuelve al cliente a /?pago=…&pedido=… (server/checkout.ts) y suma payment_id.
+const readPaymentReturn = (): PaymentReturn | null => {
+  const params = new URLSearchParams(window.location.search);
+  const result = params.get('pago');
+  return result ? { result, orderId: params.get('pedido'), paymentId: params.get('payment_id') } : null;
+};
+
 const shouldPlayIntro = () => {
+  if (readPaymentReturn()) return false;
   try {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     return sessionStorage.getItem(INTRO_SEEN_KEY) !== '1';
@@ -174,13 +185,15 @@ function ProductCard({
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(shouldPlayIntro);
-  const [currentView, setCurrentView] = useState<View>('home');
+  const [paymentReturn] = useState(readPaymentReturn);
+  const [currentView, setCurrentView] = useState<View>(paymentReturn ? 'payment-result' : 'home');
   const [collectionCategory, setCollectionCategory] = useState('Todos');
   const [focusCollectionSearch, setFocusCollectionSearch] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [userOrders, setUserOrders] = useState<DbOrder[]>([]);
-  const [redirectToCheckoutAfterLogin, setRedirectToCheckoutAfterLogin] = useState(false);
+  const [viewAfterLogin, setViewAfterLogin] = useState<View | null>(null);
   const [debugError, setDebugError] = useState<string | null>(null);
   const [cart, setCart] = useState<Product[]>(loadCart);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -210,6 +223,7 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = dbService.onAuthChange(async (user) => {
       setCurrentUser(user);
+      setAuthReady(true);
       if (user) {
         try {
           const orders = await dbService.getUserOrders(user.uid);
@@ -224,41 +238,27 @@ export default function App() {
     return unsubscribe;
   }, []);
 
+  // Al salir del resultado del pago, la URL vuelve a estar limpia.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const status = params.get('status');
-    const collectionStatus = params.get('collection_status');
-
-    if (status === 'success' || status === 'approved' || collectionStatus === 'approved') {
-      const processPaymentSuccess = async () => {
-        const cachedCartStr = sessionStorage.getItem('xamwell_pending_cart');
-        if (cachedCartStr && currentUser) {
-          try {
-            const cachedCart = JSON.parse(cachedCartStr);
-            const total = cachedCart.reduce((acc: number, item: any) => acc + item.price, 0);
-
-            // Register order
-            const order = await dbService.placeOrder(currentUser.uid, cachedCart, total);
-            setUserOrders(prev => [order, ...prev]);
-
-            // Clear pending cart & real cart
-            sessionStorage.removeItem('xamwell_pending_cart');
-            setCart([]);
-
-            // Redirect to Profile View
-            setCurrentView('profile');
-
-            // Clean URL params (so refreshing doesn't create duplicate orders!)
-            window.history.replaceState({}, document.title, window.location.pathname);
-          } catch (e) {
-            console.error('Error processing successful order:', e);
-          }
-        }
-      };
-
-      processPaymentSuccess();
+    if (paymentReturn && currentView !== 'payment-result') {
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
-  }, [currentUser]);
+  }, [currentView, paymentReturn]);
+
+  // El servidor confirmó el pedido: el carrito ya se compró. Una sola vez por pedido,
+  // para que reabrir el enlace no borre un carrito nuevo.
+  const handleReturnedOrder = (order: DbOrder) => {
+    if (!['approved', 'pending', 'review'].includes(order.paymentState)) return;
+    try {
+      if (localStorage.getItem(LAST_ORDER_KEY) !== order.id) {
+        localStorage.setItem(LAST_ORDER_KEY, order.id);
+        setCart([]);
+      }
+    } catch {
+      setCart([]);
+    }
+    dbService.getUserOrders(order.userId).then(setUserOrders).catch(console.error);
+  };
 
   // El carrito sobrevive a una recarga.
   useEffect(() => {
@@ -452,7 +452,7 @@ export default function App() {
             type="button"
             onClick={() => goToCollection('Todos', true)}
             aria-label="Buscar productos"
-            className="h-11 w-11 flex items-center justify-center rounded-full text-xam-dark hover:text-xam-teal hover:bg-xam-teal/10 transition-colors"
+            className="h-11 w-11 shrink-0 flex items-center justify-center rounded-full text-xam-dark hover:text-xam-teal hover:bg-xam-teal/10 transition-colors"
           >
             <Search size={20} aria-hidden="true" />
           </button>
@@ -461,9 +461,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => goTo('profile')}
-              className="hidden sm:inline-flex items-center min-h-10 px-4 bg-xam-teal/5 border border-xam-teal/15 hover:bg-xam-teal/10 rounded-full label-caps text-xam-teal transition-colors"
+              className="hidden sm:inline-flex items-center min-h-10 max-w-36 px-4 bg-xam-teal/5 border border-xam-teal/15 hover:bg-xam-teal/10 rounded-full label-caps text-xam-teal transition-colors"
             >
-              Hola, {firstName}
+              <span className="truncate">Hola, {firstName}</span>
             </button>
           ) : (
             <button
@@ -479,7 +479,7 @@ export default function App() {
             type="button"
             onClick={() => setIsCartOpen(true)}
             aria-label={cart.length > 0 ? `Abrir carrito, ${cart.length} ${cart.length === 1 ? 'producto' : 'productos'}` : 'Abrir carrito'}
-            className="relative h-11 w-11 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] shadow-sm"
+            className="relative h-11 w-11 shrink-0 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] shadow-sm"
           >
             <ShoppingCart size={18} aria-hidden="true" />
             {cart.length > 0 && (
@@ -718,12 +718,8 @@ export default function App() {
             onSuccess={(user) => {
               setCurrentUser(user);
               dbService.getUserOrders(user.uid).then(setUserOrders).catch(console.error);
-              if (redirectToCheckoutAfterLogin) {
-                setRedirectToCheckoutAfterLogin(false);
-                setCurrentView('checkout');
-              } else {
-                setCurrentView('profile');
-              }
+              setCurrentView(viewAfterLogin ?? 'profile');
+              setViewAfterLogin(null);
             }}
             onBack={() => setCurrentView('collection')}
           />
@@ -738,7 +734,6 @@ export default function App() {
                 setCurrentView('collection');
               }}
               onSelectProduct={(p) => setSelectedProduct(p)}
-              formatPrice={formatPrice}
               onBack={() => setCurrentView('collection')}
             />
           ) : (
@@ -763,6 +758,27 @@ export default function App() {
             onRedirectToMock={() => {
               setCurrentView('mock-payment');
             }}
+            onLogin={() => {
+              setViewAfterLogin('checkout');
+              setCurrentView('login');
+            }}
+          />
+        ) : currentView === 'payment-result' && paymentReturn ? (
+          <PaymentResultView
+            payment={paymentReturn}
+            currentUser={currentUser}
+            authReady={authReady}
+            onOrder={handleReturnedOrder}
+            onLogin={() => {
+              setViewAfterLogin('payment-result');
+              setCurrentView('login');
+            }}
+            onGoToOrders={() => goTo('profile')}
+            onBackToCart={() => {
+              goTo('collection');
+              setIsCartOpen(true);
+            }}
+            onShop={() => goTo('collection')}
           />
         ) : import.meta.env.DEV && currentView === 'mock-payment' ? (
           <MockPaymentView
@@ -1033,7 +1049,7 @@ export default function App() {
                   onClick={() => {
                     if (!currentUser) {
                       setIsCartOpen(false);
-                      setRedirectToCheckoutAfterLogin(true);
+                      setViewAfterLogin('checkout');
                       setCurrentView('login');
                       return;
                     }

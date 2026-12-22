@@ -11,8 +11,8 @@ import type { IncomingMessage, ServerResponse } from 'http';
 //
 // /api/save-token exists only inside the Vite dev server, but it writes the
 // MercadoPago access token into .env, so it is guarded like a real backend
-// endpoint. /api/create-preference also runs in production, as the Vercel
-// function in api/create-preference.ts. Note that middlewares added in
+// endpoint. The other routes also run in production, as the Vercel functions in
+// api/. Note that middlewares added in
 // `configureServer` run *before* Vite's own CORS and allowed-hosts checks, so
 // none of Vite's built-in protections apply here.
 // ---------------------------------------------------------------------------
@@ -159,36 +159,49 @@ export default defineConfig(({mode}) => {
             }
           });
 
-          // Creates a checkout preference with the saved token. Deliberately
-          // NOT loopback-only: with `npm run dev:lan` a phone on the LAN has
-          // to reach it to test checkout, and it neither reveals nor changes
-          // the token. With plain `npm run dev` the LAN can't reach it at all.
-          server.middlewares.use('/api/create-preference', async (req, res) => {
-            if (req.method !== 'POST') {
-              res.statusCode = 405;
-              res.end('Method Not Allowed');
-              return;
-            }
+          // The same code as the Vercel functions in api/. Deliberately NOT
+          // loopback-only: with `npm run dev:lan` a phone on the LAN has to
+          // reach these to test checkout, and they neither reveal nor change
+          // the token. With plain `npm run dev` the LAN can't reach them at all.
+          // Loaded through Vite so price edits apply without a restart. There is
+          // no webhook here: Mercado Pago can't call this machine, and coming
+          // back to the store confirms the payment anyway.
+          const route = (url: string, handle: (body: unknown, shared: {
+            accessToken: string | undefined;
+            idToken: string | null;
+            backend: import('./server/firebaseAdmin').OrderBackend | null;
+          }) => Promise<{ status: number; body: unknown }>) => {
+            server.middlewares.use(url, async (req, res) => {
+              if (req.method !== 'POST') {
+                res.statusCode = 405;
+                res.end('Method Not Allowed');
+                return;
+              }
+              try {
+                const { getOrderBackend } = await server.ssrLoadModule('/server/firebaseAdmin.ts') as typeof import('./server/firebaseAdmin');
+                const { bearerToken } = await server.ssrLoadModule('/server/env.ts') as typeof import('./server/env');
+                const { status, body } = await handle((req as any).body, {
+                  accessToken: env.MERCADOPAGO_ACCESS_TOKEN || process.env.MERCADOPAGO_ACCESS_TOKEN,
+                  idToken: bearerToken(req.headers.authorization),
+                  // Optional here: without it checkout works but orders aren't saved.
+                  backend: env.FIREBASE_SERVICE_ACCOUNT ? getOrderBackend(env.FIREBASE_SERVICE_ACCOUNT) : null,
+                });
+                sendJson(res, status, body);
+              } catch (err: any) {
+                console.error(`Error in ${url}:`, err);
+                sendJson(res, 500, { error: err.message || 'Internal Server Error' });
+              }
+            });
+          };
 
-            // Same code as the Vercel function (api/create-preference.ts). Loaded
-            // through Vite so price edits apply without restarting the server.
-            try {
-              const { createCheckout } = await server.ssrLoadModule('/server/checkout.ts') as typeof import('./server/checkout');
-              const { status, body } = await createCheckout((req as any).body, {
-                accessToken: env.MERCADOPAGO_ACCESS_TOKEN || process.env.MERCADOPAGO_ACCESS_TOKEN,
-                appUrl: env.APP_URL,
-                localDev: true
-              });
+          route('/api/create-preference', async (body, shared) => {
+            const { createCheckout } = await server.ssrLoadModule('/server/checkout.ts') as typeof import('./server/checkout');
+            return createCheckout(body, { ...shared, appUrl: env.APP_URL, localDev: true });
+          });
 
-              res.statusCode = status;
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify(body));
-            } catch (err: any) {
-              console.error('Error creating preference:', err);
-              res.statusCode = 500;
-              res.setHeader('Content-Type', 'application/json');
-              res.end(JSON.stringify({ error: err.message || 'Internal Server Error' }));
-            }
+          route('/api/confirm-payment', async (body, shared) => {
+            const { confirmPayment } = await server.ssrLoadModule('/server/payments.ts') as typeof import('./server/payments');
+            return confirmPayment(body, shared);
           });
         }
       }

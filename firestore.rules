@@ -44,8 +44,12 @@ service cloud.firestore {
 
     // Orders Collection
     match /orders/{orderId} {
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      // Rule: Shoppers read their own orders
       allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      // Rule: Server only write (Admin SDK, after checking the payment with Mercado Pago).
+      // A browser that could write here could mark its own order as paid.
+      allow write: if false;
     }
 
     // Reviews Collection

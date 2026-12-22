@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { User, LogOut, Package, Calendar, ArrowLeft } from 'lucide-react';
-import { UserProfile, DbOrder, dbService } from '../lib/dbService';
+import { UserProfile, DbOrder, PaymentState, dbService } from '../lib/dbService';
 import { EASE_OUT } from '../lib/motion';
 import { PRODUCTS } from '../data/products';
 import { Product } from '../types';
@@ -11,11 +11,20 @@ interface ProfileViewProps {
   orders: DbOrder[];
   onLogout: () => void;
   onSelectProduct: (product: Product) => void;
-  formatPrice: (price: number | undefined | null) => string;
   onBack: () => void;
 }
 
-export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, formatPrice, onBack }: ProfileViewProps) {
+const STATE_BADGE: Partial<Record<PaymentState, { label: string; className: string }>> = {
+  approved: { label: 'Pagado', className: 'text-green-700 bg-green-50' },
+  pending: { label: 'Pago pendiente', className: 'text-amber-800 bg-amber-50' },
+  review: { label: 'En revisión', className: 'text-amber-800 bg-amber-50' },
+  refunded: { label: 'Devuelto', className: 'text-xam-muted bg-xam-stone/30' },
+};
+
+// Lo que se cobró de verdad, aunque después cambie la cotización.
+const formatArs = (value: number) => `ARS ${value.toLocaleString('es-AR')}`;
+
+export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, onBack }: ProfileViewProps) {
   const handleLogoutClick = async () => {
     try {
       await dbService.logout();
@@ -114,14 +123,14 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, fo
                 </div>
               ) : (
                 orders.map((order) => (
-                  <div key={order.id || Math.random().toString()} className="bg-white rounded-[2.5rem] border border-xam-teal/5 shadow-xl p-8 space-y-6 relative overflow-hidden grain">
+                  <div key={order.id} className="bg-white rounded-[2.5rem] border border-xam-teal/5 shadow-xl p-8 space-y-6 relative overflow-hidden grain">
                     <div className="flex justify-between items-start flex-wrap gap-4">
                       <div>
-                        <span className="text-[10px] font-black text-xam-teal block uppercase tracking-wider">{order.id || 'ORD-XXXX'}</span>
-                        <span className="text-[9px] font-bold opacity-30 block">{order.date || 'Reciente'}</span>
+                        <span className="text-sm font-black text-xam-teal block tabular-nums">{order.id}</span>
+                        <span className="text-xs font-bold text-xam-muted block">{order.date}</span>
                       </div>
-                      <span className="text-[9px] font-black text-green-600 bg-green-50 px-3 py-1 rounded-full uppercase tracking-widest">
-                        {order.status || 'Completado'}
+                      <span className={`label-caps px-3 py-1 rounded-full ${STATE_BADGE[order.paymentState]?.className ?? ''}`}>
+                        {STATE_BADGE[order.paymentState]?.label}
                       </span>
                     </div>
 
@@ -149,7 +158,7 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, fo
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-black truncate uppercase tracking-tight text-xam-dark">{item.name || originalProduct?.name}</p>
-                              <p className="text-[10px] text-xam-teal font-bold">{formatPrice(item.price)}</p>
+                              <p className="text-[10px] text-xam-teal font-bold">{formatArs(item.price * order.exchangeRate)}</p>
                             </div>
                           </div>
                         );
@@ -157,9 +166,9 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, fo
                     </div>
 
                     <div className="flex justify-between items-baseline">
-                      <span className="text-[9px] font-black uppercase tracking-wider opacity-40">Monto total pagado</span>
+                      <span className="text-[9px] font-black uppercase tracking-wider opacity-40">{order.paymentState === 'approved' ? 'Monto total pagado' : 'Monto total'}</span>
                       <span className="font-sans font-black text-xam-teal tracking-tighter text-xl">
-                        {formatPrice(order.total)}
+                        {formatArs(order.totalArs)}
                       </span>
                     </div>
                   </div>

@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, Loader2, ArrowLeft, Key, Link as LinkIcon, Sparkles, CreditCard, Landmark, Wallet, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
 import { EASE_OUT } from '../lib/motion';
+import { dbService } from '../lib/dbService';
 
 interface CheckoutViewProps {
   cart: Product[];
@@ -10,16 +11,19 @@ interface CheckoutViewProps {
   formatPrice: (price: number | undefined | null) => string;
   onCancel: () => void;
   onRedirectToMock: () => void;
+  onLogin: () => void;
 }
 
 const GATEWAY_ERROR = 'No pudimos conectar con Mercado Pago.';
 
 // Solo se envían los ids: los precios y la cotización los calcula el servidor.
 async function requestPreference(cart: Product[]): Promise<{ initPoint?: string; code?: string; error?: string }> {
+  const idToken = await dbService.getIdToken();
   const response = await fetch('/api/create-preference', {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
     },
     body: JSON.stringify({ productIds: cart.map((item) => item.id) })
   });
@@ -27,17 +31,19 @@ async function requestPreference(cart: Product[]): Promise<{ initPoint?: string;
   return { initPoint: response.ok ? data.init_point : undefined, code: data.code, error: data.error };
 }
 
-export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToMock }: CheckoutViewProps) {
+export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToMock, onLogin }: CheckoutViewProps) {
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(false);
   const [error, setError] = useState('');
   const [needsTokenSetup, setNeedsTokenSetup] = useState(false);
+  const [needsLogin, setNeedsLogin] = useState(false);
 
   // Check if we can create a preference immediately
   const initiateCheckout = async () => {
     setLoading(true);
     setError('');
+    setNeedsLogin(false);
     
     try {
       const { initPoint, code, error: message } = await requestPreference(cart);
@@ -49,6 +55,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
         // Development only: a shopper must never be asked for the store's token
         setNeedsTokenSetup(true);
       } else {
+        setNeedsLogin(code === 'auth_required');
         setError(message || GATEWAY_ERROR);
       }
     } catch (err) {
@@ -59,7 +66,11 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
     }
   };
 
+  // Cada llamada crea un pedido: el doble montaje de StrictMode no debe repetirla.
+  const hasStarted = useRef(false);
   useEffect(() => {
+    if (hasStarted.current) return;
+    hasStarted.current = true;
     initiateCheckout();
   }, []);
 
@@ -245,10 +256,10 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
               <p className="text-sm text-xam-dark font-medium">{error} No se realizó ningún cobro.</p>
               <div className="flex flex-col items-center gap-4 pt-4">
                 <button
-                  onClick={initiateCheckout}
+                  onClick={needsLogin ? onLogin : initiateCheckout}
                   className="w-full max-w-xs py-4 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-colors shadow-md cursor-pointer"
                 >
-                  Reintentar
+                  {needsLogin ? 'Ingresar' : 'Reintentar'}
                 </button>
                 <button
                   onClick={onCancel}

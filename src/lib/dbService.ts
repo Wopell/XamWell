@@ -15,13 +15,20 @@ export interface UserProfile {
   createdAt: string;
 }
 
+export type PaymentState = 'created' | 'pending' | 'approved' | 'rejected' | 'refunded' | 'review';
+
+// Los escribe solo el servidor (server/orders.ts), con lo que confirma Mercado Pago.
 export interface DbOrder {
   id: string;
   userId: string;
   items: { id: string; name: string; price: number; image: string; color: string; emoji: string }[];
+  /** En USD, como el catálogo. */
   total: number;
+  /** Lo que se cobró, con la cotización de ese día. */
+  totalArs: number;
+  exchangeRate: number;
   date: string;
-  status: string;
+  paymentState: PaymentState;
 }
 
 export interface DbReview {
@@ -39,7 +46,6 @@ export interface DbReview {
 // LocalStorage key constants for fallback persistence
 const LS_USERS = 'xamwell_users';
 const LS_LOGGED_IN = 'xamwell_logged_in';
-const LS_ORDERS = 'xamwell_orders';
 const LS_REVIEWS = 'xamwell_reviews';
 
 // Helper to determine if we should fallback to localStorage
@@ -47,7 +53,6 @@ let useFallback = false;
 
 // Initialize mock localStorage database if empty
 if (!localStorage.getItem(LS_USERS)) localStorage.setItem(LS_USERS, JSON.stringify([]));
-if (!localStorage.getItem(LS_ORDERS)) localStorage.setItem(LS_ORDERS, JSON.stringify([]));
 if (!localStorage.getItem(LS_REVIEWS)) localStorage.setItem(LS_REVIEWS, JSON.stringify([]));
 
 export const dbService = {
@@ -204,62 +209,36 @@ export const dbService = {
 
   // --- ORDERS / HISTORIAL DE PEDIDOS ---
   
-  async placeOrder(userId: string, items: any[], total: number): Promise<DbOrder> {
-    const order: DbOrder = {
-      id: 'ord-' + Math.random().toString(36).substr(2, 9).toUpperCase(),
-      userId,
-      items: items.map(item => ({
-        id: item.id,
-        name: item.name,
-        price: item.price,
-        image: item.image,
-        color: item.color,
-        emoji: item.emoji
-      })),
-      total,
-      date: new Date().toLocaleDateString('es-AR'),
-      status: 'Completado'
-    };
-
-    if (!useFallback) {
-      try {
-        await setDoc(doc(db, 'orders', order.id), order);
-        return order;
-      } catch (e) {
-        console.warn('Firestore placeOrder failed, falling back to LocalStorage', e);
-        useFallback = true;
-      }
-    }
-
-    // Fallback save to LocalStorage
-    const orders = JSON.parse(localStorage.getItem(LS_ORDERS) || '[]');
-    orders.push(order);
-    localStorage.setItem(LS_ORDERS, JSON.stringify(orders));
-    return order;
+  /** Token que le demuestra al servidor quién está comprando. */
+  async getIdToken(): Promise<string | null> {
+    return (await auth.currentUser?.getIdToken()) ?? null;
   },
 
+  /** Pedidos con un pago hecho o en curso. No incluye los que se abandonaron sin pagar. */
   async getUserOrders(userId: string): Promise<DbOrder[]> {
-    if (!useFallback) {
-      try {
-        const q = query(collection(db, 'orders'), where('userId', '==', userId));
-        const snap = await getDocs(q);
-        const ordersList: DbOrder[] = [];
-        snap.forEach(doc => {
-          ordersList.push(doc.data() as DbOrder);
-        });
-        
-        // Sort by date or id descending
-        ordersList.sort((a, b) => b.id.localeCompare(a.id));
-        return ordersList;
-      } catch (e) {
-        console.warn('Firestore getUserOrders failed, falling back to LocalStorage', e);
-        useFallback = true;
-      }
-    }
+    // Los usuarios de respaldo (localStorage) no existen en Firebase.
+    if (auth.currentUser?.uid !== userId) return [];
+    const snap = await getDocs(query(collection(db, 'orders'), where('userId', '==', userId)));
+    return snap.docs
+      .map((d) => d.data() as DbOrder & { createdAt?: { toMillis(): number } })
+      .filter((o) => ['approved', 'pending', 'review', 'refunded'].includes(o.paymentState))
+      .sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0));
+  },
 
-    // Fallback load from LocalStorage
-    const orders = JSON.parse(localStorage.getItem(LS_ORDERS) || '[]');
-    return orders.filter((o: DbOrder) => o.userId === userId).reverse();
+  /** Le pide al servidor que verifique con Mercado Pago el pago de un pedido. */
+  async confirmPayment(orderId: string, paymentId: string | null): Promise<{ order?: DbOrder; code?: string }> {
+    try {
+      const token = await this.getIdToken();
+      const response = await fetch('/api/confirm-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ orderId, paymentId: paymentId ?? undefined }),
+      });
+      return await response.json();
+    } catch (e) {
+      console.error('Error confirming payment:', e);
+      return { code: 'server_error' };
+    }
   },
 
   // --- REVIEWS / COMENTARIOS ---
@@ -320,6 +299,6 @@ export const dbService = {
 
   async checkIfUserBoughtProduct(userId: string, productId: string): Promise<boolean> {
     const orders = await this.getUserOrders(userId);
-    return orders.some(order => order.items.some(item => item.id === productId));
+    return orders.some(order => order.paymentState === 'approved' && order.items.some(item => item.id === productId));
   }
 };

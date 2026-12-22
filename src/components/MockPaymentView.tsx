@@ -59,7 +59,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
       
       // Redirect back to store after 2 seconds with success parameters
       setTimeout(() => {
-        window.location.href = 'http://localhost:3000/?status=success';
+        window.location.href = '/?pago=success';
       }, 1500);
     }, 2000);
   };

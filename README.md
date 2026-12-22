@@ -25,8 +25,8 @@ and the simulated payment it links to, exist only in `npm run dev`.
 
 ## Deploy to Vercel
 
-Vercel detects the Vite build and publishes `api/create-preference.ts` as a
-serverless function. No `vercel.json` is needed.
+Vercel detects the Vite build and publishes each file in `api/` as a serverless
+function. No `vercel.json` is needed. Use Node.js 22 or newer.
 
 Set these in **Project Settings → Environment Variables**, then redeploy
 (changes don't reach deployments that already exist):
@@ -34,12 +34,48 @@ Set these in **Project Settings → Environment Variables**, then redeploy
 | Variable | Required | Value |
 | --- | --- | --- |
 | `MERCADOPAGO_ACCESS_TOKEN` | Yes | Access token from the [Mercado Pago developer panel](https://www.mercadopago.com.ar/developers/panel). Use the `APP_USR-…` token for Production and test credentials for Preview. Mark it as Sensitive. |
-| `APP_URL` | Yes | Public URL of the store, starting with `https://`. Shoppers return here after paying. |
+| `APP_URL` | Yes | Public URL of the store, starting with `https://`. Shoppers return here after paying, and Mercado Pago sends its payment notifications here. |
+| `FIREBASE_SERVICE_ACCOUNT` | Yes | Lets the server save orders. Firebase console → Project settings → Service accounts → **Generate new private key**, then paste the whole JSON file as the value. Mark it as Sensitive. |
+| `MERCADOPAGO_WEBHOOK_SECRET` | No | Secret key from your Mercado Pago app → Webhooks. When set, notifications without a valid signature are refused. |
 
-If either one is missing, shoppers see an error with a retry button and the
+If a required one is missing, shoppers see an error with a retry button and the
 function's logs say which variable to fix.
 
 `GEMINI_API_KEY` isn't used by the store, so it doesn't need to be set on Vercel.
+
+Then publish the database rules: Firebase console → Firestore → choose the
+database named in `firebase-applet-config.json` (`firestoreDatabaseId`) → Rules →
+paste `firestore.rules` → **Publish**. Until you do, the old rules stay active
+and any registered user can write themselves a paid order.
+
+## Orders
+
+1. Checkout saves the order in the `orders` collection as `created` and sends the
+   shopper to Mercado Pago with the order number.
+2. A payment is recorded by whichever comes first: Mercado Pago's notification
+   (`api/mercadopago-webhook.ts`) or the shopper returning to the store
+   (`api/confirm-payment.ts`). Both ask Mercado Pago's API for the real payment
+   and check its amount before changing the order.
+3. The shopper sees the result, and the order appears in their profile.
+
+| `paymentState` | Meaning |
+| --- | --- |
+| `created` | Went to pay and hasn't yet. Not shown to the shopper. |
+| `pending` | Waiting for the money, e.g. cash at Rapipago. Don't ship yet. |
+| `approved` | Paid. Ship it. |
+| `rejected` | The payment failed. |
+| `refunded` | Refunded or charged back. |
+| `review` | In dispute, or the amount doesn't cover the order. Check it by hand. |
+
+The buyer's email is in `email`. An order paid twice lists the extra payments in
+`duplicatePaymentIds`, so you can refund them.
+
+Test payments may not trigger notifications, and Vercel's Deployment Protection
+blocks them on preview deployments. Returning to the store still records the
+payment in both cases.
+
+Locally, `FIREBASE_SERVICE_ACCOUNT` in `.env` is optional: without it checkout
+works, but orders aren't saved. With it, local purchases go to the real database.
 
 ## Prices
 
