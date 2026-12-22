@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { User, LogOut, Package, Calendar, ArrowLeft } from 'lucide-react';
 import { UserProfile, DbOrder, PaymentState, dbService } from '../lib/dbService';
 import { EASE_OUT } from '../lib/motion';
+import { DeliverySummary } from './DeliverySummary';
 import { PRODUCTS } from '../data/products';
 import { Product } from '../types';
 
@@ -164,6 +165,8 @@ export function ProfileView({ currentUser, orders, onLogout, onSelectProduct, on
                         );
                       })}
                     </div>
+
+                    {order.paymentState !== 'refunded' && <DeliverySummary delivery={order.delivery} />}
 
                     <div className="flex justify-between items-baseline">
                       <span className="text-[9px] font-black uppercase tracking-wider opacity-40">{order.paymentState === 'approved' ? 'Monto total pagado' : 'Monto total'}</span>

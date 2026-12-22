@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, Loader2, ArrowLeft, Key, Link as LinkIcon, Sparkles, CreditCard, Landmark, Wallet, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
 import { EASE_OUT } from '../lib/motion';
 import { dbService } from '../lib/dbService';
+import { Delivery, DELIVERY_DRAFT_KEY, EMPTY_DELIVERY } from '../lib/delivery';
+import { DeliveryForm } from './DeliveryForm';
 
 interface CheckoutViewProps {
   cart: Product[];
@@ -12,12 +14,15 @@ interface CheckoutViewProps {
   onCancel: () => void;
   onRedirectToMock: () => void;
   onLogin: () => void;
+  /** Entrega de la última compra, para no volver a escribirla. */
+  lastDelivery: Delivery | undefined;
+  buyerName: string;
 }
 
 const GATEWAY_ERROR = 'No pudimos conectar con Mercado Pago.';
 
 // Solo se envían los ids: los precios y la cotización los calcula el servidor.
-async function requestPreference(cart: Product[]): Promise<{ initPoint?: string; code?: string; error?: string }> {
+async function requestPreference(cart: Product[], delivery: Delivery): Promise<{ initPoint?: string; code?: string; error?: string }> {
   const idToken = await dbService.getIdToken();
   const response = await fetch('/api/create-preference', {
     method: 'POST',
@@ -25,28 +30,53 @@ async function requestPreference(cart: Product[]): Promise<{ initPoint?: string;
       'Content-Type': 'application/json',
       ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
     },
-    body: JSON.stringify({ productIds: cart.map((item) => item.id) })
+    body: JSON.stringify({ productIds: cart.map((item) => item.id), delivery })
   });
   const data = await response.json();
   return { initPoint: response.ok ? data.init_point : undefined, code: data.code, error: data.error };
 }
 
-export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToMock, onLogin }: CheckoutViewProps) {
+function readDraft(): Delivery | null {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DELIVERY_DRAFT_KEY) || 'null');
+    return draft ? { ...EMPTY_DELIVERY, ...draft } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToMock, onLogin, lastDelivery, buyerName }: CheckoutViewProps) {
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(false);
   const [error, setError] = useState('');
   const [needsTokenSetup, setNeedsTokenSetup] = useState(false);
   const [needsLogin, setNeedsLogin] = useState(false);
+  // null mientras se completa el formulario; el pago empieza al enviarlo.
+  const [delivery, setDelivery] = useState<Delivery | null>(null);
+  const initialDelivery = useMemo<Delivery>(
+    () => readDraft() ?? lastDelivery ?? { ...EMPTY_DELIVERY, name: buyerName },
+    // Al volver a editar se recupera lo último que escribió.
+    [lastDelivery, buyerName, delivery],
+  );
 
-  // Check if we can create a preference immediately
-  const initiateCheckout = async () => {
+  const submitDelivery = (submitted: Delivery) => {
+    try {
+      sessionStorage.setItem(DELIVERY_DRAFT_KEY, JSON.stringify(submitted));
+    } catch {
+      /* sin sessionStorage solo se pierde el borrador */
+    }
+    setDelivery(submitted);
+    initiateCheckout(submitted);
+  };
+
+  const initiateCheckout = async (delivery: Delivery) => {
     setLoading(true);
     setError('');
     setNeedsLogin(false);
     
     try {
-      const { initPoint, code, error: message } = await requestPreference(cart);
+      const { initPoint, code, error: message } = await requestPreference(cart, delivery);
 
       if (initPoint) {
         // Redirect directly to the real Mercado Pago checkout screen
@@ -66,17 +96,9 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
     }
   };
 
-  // Cada llamada crea un pedido: el doble montaje de StrictMode no debe repetirla.
-  const hasStarted = useRef(false);
-  useEffect(() => {
-    if (hasStarted.current) return;
-    hasStarted.current = true;
-    initiateCheckout();
-  }, []);
-
   const handleSaveToken = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token.trim()) return;
+    if (!token.trim() || !delivery) return;
 
     if (!token.startsWith('TEST-') && !token.startsWith('APP_USR-')) {
       setError('El token debe comenzar con "TEST-" (Sandbox) o "APP_USR-" (Producción)');
@@ -97,7 +119,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
 
       if (response.ok) {
         // Retry checkout creation now that token is saved in memory & .env
-        const { initPoint } = await requestPreference(cart);
+        const { initPoint } = await requestPreference(cart, delivery);
         
         if (initPoint) {
           window.location.href = initPoint;
@@ -125,7 +147,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
       >
         
         {/* Left Column: Cart Summary */}
-        <div className="md:w-5/12 bg-xam-teal text-white p-8 md:p-12 flex flex-col justify-between relative overflow-hidden grain">
+        <div className="md:w-5/12 bg-xam-teal text-white p-8 md:p-12 flex flex-col relative overflow-hidden grain">
           <div className="space-y-8 z-10 relative">
             <button 
               onClick={onCancel}
@@ -155,7 +177,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
             </div>
           </div>
 
-          <div className="pt-8 border-t border-white/10 z-10 relative space-y-2 mt-8 md:mt-0">
+          <div className="pt-6 z-10 relative space-y-2">
             <p className="text-[10px] font-black uppercase tracking-widest text-white/50">Monto total a facturar</p>
             <p className="text-4xl font-sans font-black tracking-tighter text-xam-lime">{formatPrice(total)}</p>
             <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-white/40 pt-2">
@@ -165,8 +187,10 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
         </div>
 
         {/* Right Column: Checkout Handler */}
-        <div className="md:w-7/12 p-8 md:p-12 flex flex-col justify-center">
-          {loading ? (
+        <div className="md:w-7/12 p-6 sm:p-8 md:p-12 flex flex-col justify-center">
+          {!delivery ? (
+            <DeliveryForm initial={initialDelivery} onSubmit={submitDelivery} />
+          ) : loading ? (
             <div className="text-center space-y-4 py-12">
               <Loader2 size={40} className="animate-spin text-xam-teal mx-auto" />
               <p className="text-sm font-black uppercase tracking-widest text-xam-teal">Generando Pago Seguro...</p>
@@ -256,14 +280,23 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
               <p className="text-sm text-xam-dark font-medium">{error} No se realizó ningún cobro.</p>
               <div className="flex flex-col items-center gap-4 pt-4">
                 <button
-                  onClick={needsLogin ? onLogin : initiateCheckout}
+                  onClick={() => (needsLogin ? onLogin() : initiateCheckout(delivery))}
                   className="w-full max-w-xs py-4 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-colors shadow-md cursor-pointer"
                 >
                   {needsLogin ? 'Ingresar' : 'Reintentar'}
                 </button>
                 <button
+                  onClick={() => {
+                    setError('');
+                    setDelivery(null);
+                  }}
+                  className="min-h-11 text-sm font-bold text-xam-teal hover:underline cursor-pointer"
+                >
+                  Cambiar los datos de entrega
+                </button>
+                <button
                   onClick={onCancel}
-                  className="text-xs font-bold text-xam-teal hover:underline cursor-pointer"
+                  className="min-h-11 text-sm font-bold text-xam-teal hover:underline cursor-pointer"
                 >
                   Volver al carrito
                 </button>

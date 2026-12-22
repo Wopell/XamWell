@@ -17,6 +17,7 @@ import { MockPaymentView } from './components/MockPaymentView';
 import { PaymentResultView, PaymentReturn } from './components/PaymentResultView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
 import { EASE_OUT, EASE_DRAWER } from './lib/motion';
+import { DELIVERY_DRAFT_KEY } from './lib/delivery';
 
 type View =
   | 'home'
@@ -252,6 +253,7 @@ export default function App() {
     try {
       if (localStorage.getItem(LAST_ORDER_KEY) !== order.id) {
         localStorage.setItem(LAST_ORDER_KEY, order.id);
+        sessionStorage.removeItem(DELIVERY_DRAFT_KEY);
         setCart([]);
       }
     } catch {
@@ -729,6 +731,8 @@ export default function App() {
               currentUser={currentUser}
               orders={userOrders}
               onLogout={() => {
+                // La dirección no debe quedar para quien use después esta pestaña.
+                sessionStorage.removeItem(DELIVERY_DRAFT_KEY);
                 setCurrentUser(null);
                 setUserOrders([]);
                 setCurrentView('collection');
@@ -762,6 +766,8 @@ export default function App() {
               setViewAfterLogin('checkout');
               setCurrentView('login');
             }}
+            lastDelivery={userOrders[0]?.delivery}
+            buyerName={currentUser?.displayName ?? ''}
           />
         ) : currentView === 'payment-result' && paymentReturn ? (
           <PaymentResultView

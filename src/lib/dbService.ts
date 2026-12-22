@@ -1,4 +1,5 @@
 import { db, auth } from './firebase';
+import type { Delivery } from './delivery';
 import { collection, addDoc, getDocs, query, where, orderBy, doc, setDoc, getDoc } from 'firebase/firestore';
 import { 
   createUserWithEmailAndPassword, 
@@ -28,6 +29,7 @@ export interface DbOrder {
   totalArs: number;
   exchangeRate: number;
   date: string;
+  delivery: Delivery;
   paymentState: PaymentState;
 }
 

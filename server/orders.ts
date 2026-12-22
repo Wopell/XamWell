@@ -2,6 +2,7 @@
 // only changes state with what Mercado Pago's API says about its payment.
 import { randomUUID } from 'node:crypto';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import type { Delivery } from '../src/lib/delivery.js';
 import type { Product } from '../src/types.js';
 import type { Buyer } from './firebaseAdmin.js';
 
@@ -27,6 +28,7 @@ export interface PublicOrder {
   totalArs: number;
   exchangeRate: number;
   date: string;
+  delivery: Delivery;
   paymentState: PaymentState;
 }
 
@@ -68,12 +70,15 @@ const ORDER_ID = /^XW-[0-9A-F]{10}$/;
 export const isOrderId = (value: unknown): value is string => typeof value === 'string' && ORDER_ID.test(value);
 
 export function toPublicOrder(order: StoredOrder): PublicOrder {
-  const { id, userId, items, total, totalArs, exchangeRate, date, paymentState } = order;
-  return { id, userId, items, total, totalArs, exchangeRate, date, paymentState };
+  const { id, userId, items, total, totalArs, exchangeRate, date, delivery, paymentState } = order;
+  return { id, userId, items, total, totalArs, exchangeRate, date, delivery, paymentState };
 }
 
 /** `products` has one entry per unit. */
-export async function createOrder(db: Firestore, buyer: Buyer, products: Product[], exchangeRate: number): Promise<string> {
+export async function createOrder(
+  db: Firestore,
+  { buyer, products, delivery, exchangeRate }: { buyer: Buyer; products: Product[]; delivery: Delivery; exchangeRate: number },
+): Promise<string> {
   const id = `XW-${randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase()}`;
   const total = products.reduce((sum, product) => sum + product.price, 0);
 
@@ -86,6 +91,7 @@ export async function createOrder(db: Firestore, buyer: Buyer, products: Product
     totalArs: Number((total * exchangeRate).toFixed(2)),
     exchangeRate,
     date: new Date().toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }),
+    delivery,
     paymentState: 'created',
     paymentId: null,
   };

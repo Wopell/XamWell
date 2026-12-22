@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, Clock, Loader2, LogIn } from 'lucide-react';
 import { dbService, DbOrder, PaymentState, UserProfile } from '../lib/dbService';
 import { EASE_OUT } from '../lib/motion';
+import { DeliverySummary } from './DeliverySummary';
 
 export interface PaymentReturn {
   /** Lo que dice la URL de vuelta. Solo orienta: el estado real lo da el servidor. */
@@ -183,6 +184,11 @@ export function PaymentResultView({
                   <span>Total</span>
                   <span className="text-xl tabular-nums">{formatArs(order.totalArs)}</span>
                 </p>
+                {screen !== 'refunded' && (
+                  <div className="mt-4 pt-4 border-t grid-line">
+                    <DeliverySummary delivery={order.delivery} />
+                  </div>
+                )}
               </div>
             )}
 

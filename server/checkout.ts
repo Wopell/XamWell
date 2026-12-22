@@ -7,6 +7,7 @@
 import { MercadoPagoConfig, Preference } from 'mercadopago';
 import { DOLAR_BLUE } from '../src/data/pricing.js';
 import { PRODUCTS } from '../src/data/products.js';
+import { validateDelivery } from '../src/lib/delivery.js';
 import type { OrderBackend } from './firebaseAdmin.js';
 import { createOrder, deleteOrder } from './orders.js';
 
@@ -17,6 +18,7 @@ const PRODUCTS_BY_ID = new Map(PRODUCTS.map((product) => [product.id, product]))
 
 export type CheckoutErrorCode =
   | 'invalid_cart'
+  | 'invalid_delivery'
   | 'not_configured'
   | 'auth_required'
   | 'order_not_saved'
@@ -64,8 +66,8 @@ function getReturnUrl(origin: string, result: 'success' | 'failure' | 'pending',
 }
 
 /**
- * `payload` is the untrusted request body: `{ productIds: string[] }`, one entry
- * per unit. Names, prices and the exchange rate always come from the catalog on
+ * `payload` is the untrusted request body: `{ productIds: string[], delivery }`,
+ * with one id per unit. Names, prices and the exchange rate always come from the catalog on
  * the server, never from the browser.
  */
 export async function createCheckout(payload: unknown, config: CheckoutConfig): Promise<CheckoutResult> {
@@ -83,6 +85,11 @@ export async function createCheckout(payload: unknown, config: CheckoutConfig): 
       return fail(400, 'invalid_cart', 'Un producto del carrito ya no está disponible.');
     }
     quantities.set(id, (quantities.get(id) ?? 0) + 1);
+  }
+
+  const { delivery, errors } = validateDelivery((payload as { delivery?: unknown }).delivery);
+  if (Object.keys(errors).length > 0) {
+    return fail(400, 'invalid_delivery', 'Revisa los datos de entrega.');
   }
 
   const products = productIds.map((id: string) => PRODUCTS_BY_ID.get(id)!);
@@ -117,7 +124,7 @@ export async function createCheckout(payload: unknown, config: CheckoutConfig): 
     if (!buyer) return fail(401, 'auth_required', 'Tu sesión venció. Ingresa de nuevo para pagar.');
     try {
       // Saved before paying, so every payment has an order waiting for it.
-      orderId = await createOrder(config.backend.db, buyer, products, DOLAR_BLUE);
+      orderId = await createOrder(config.backend.db, { buyer, products, delivery, exchangeRate: DOLAR_BLUE });
     } catch (err) {
       console.error('[checkout] Could not save the order:', err);
       return fail(503, 'order_not_saved', unavailable);

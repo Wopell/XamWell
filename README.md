@@ -50,8 +50,9 @@ and any registered user can write themselves a paid order.
 
 ## Orders
 
-1. Checkout saves the order in the `orders` collection as `created` and sends the
-   shopper to Mercado Pago with the order number.
+1. Checkout asks for the delivery details, saves the order in the `orders`
+   collection as `created` and sends the shopper to Mercado Pago with the order
+   number.
 2. A payment is recorded by whichever comes first: Mercado Pago's notification
    (`api/mercadopago-webhook.ts`) or the shopper returning to the store
    (`api/confirm-payment.ts`). Both ask Mercado Pago's API for the real payment
@@ -66,6 +67,10 @@ and any registered user can write themselves a paid order.
 | `rejected` | The payment failed. |
 | `refunded` | Refunded or charged back. |
 | `review` | In dispute, or the amount doesn't cover the order. Check it by hand. |
+
+To ship an order, look at `delivery`: `method` is `shipping` or `pickup`, and
+`phone` is the WhatsApp number to arrange it. Shipping isn't charged at checkout;
+the form tells shoppers its cost is arranged separately (`src/components/DeliveryForm.tsx`).
 
 The buyer's email is in `email`. An order paid twice lists the extra payments in
 `duplicatePaymentIds`, so you can refund them.
