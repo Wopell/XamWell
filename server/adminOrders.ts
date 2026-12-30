@@ -53,7 +53,7 @@ export async function handleAdminOrders(payload: unknown, config: AdminConfig): 
 
   try {
     const user = await config.backend.verifyBuyer(config.idToken);
-    if (!user) return fail(401, 'auth_required', 'Ingresa con la cuenta de la tienda.');
+    if (!user) return fail(401, 'auth_required', 'Ingresá con la cuenta de la tienda.');
     const admins = (config.adminUids ?? '').split(',').map((uid) => uid.trim()).filter(Boolean);
     if (!admins.includes(user.uid)) return fail(403, 'forbidden', 'Esta cuenta no administra la tienda.');
 

@@ -75,7 +75,7 @@ export function DeliveryForm({ initial, onSubmit }: DeliveryFormProps) {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-6">
-      <h2 className="text-2xl md:text-3xl font-black tracking-[-0.02em] text-xam-teal">¿Cómo lo recibes?</h2>
+      <h2 className="text-2xl md:text-3xl font-black tracking-[-0.02em] text-xam-teal">¿Cómo lo recibís?</h2>
 
       <fieldset>
         <legend className="sr-only">Forma de entrega</legend>
@@ -121,7 +121,7 @@ export function DeliveryForm({ initial, onSubmit }: DeliveryFormProps) {
               {field('province', 'Provincia', ({ maxLength: _unused, ...props }) => (
                 <div className="relative">
                   <select autoComplete="address-level1" {...props} className={`${props.className} appearance-none pr-12`}>
-                    <option value="" disabled>Elige una</option>
+                    <option value="" disabled>Elegí una</option>
                     {PROVINCES.map((province) => <option key={province} value={province}>{province}</option>)}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" className="absolute right-4 top-1/2 -translate-y-1/2 text-xam-teal pointer-events-none" />
@@ -131,7 +131,7 @@ export function DeliveryForm({ initial, onSubmit }: DeliveryFormProps) {
           </div>
         )}
 
-        {field('notes', 'Algo que debamos saber', (props) => (
+        {field('notes', 'Algo que tengamos que saber', (props) => (
           <textarea rows={2} placeholder={form.method === 'shipping' ? 'Entre calles, horario, timbre…' : 'Días u horarios que te quedan bien…'} {...props} />
         ), true)}
       </div>

@@ -25,7 +25,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
 
     try {
       if (activeTab === 'register') {
-        if (!name.trim()) throw new Error('Por favor, ingresa tu nombre.');
+        if (!name.trim()) throw new Error('Ingresá tu nombre.');
         const profile = await dbService.register(name, email, password);
         setSuccess(true);
         setTimeout(() => {
@@ -112,10 +112,10 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
               {/* Message Banner */}
               <div className="text-center space-y-2">
                 <h3 className="text-2xl font-black uppercase tracking-tight text-xam-teal">
-                  {activeTab === 'login' ? '¡Hola de nuevo!' : 'Crea tu cuenta'}
+                  {activeTab === 'login' ? '¡Hola de nuevo!' : 'Creá tu cuenta'}
                 </h3>
                 <p className="text-[10px] font-black uppercase tracking-wider opacity-40">
-                  {activeTab === 'login' ? 'Accede a tu historial de pedidos y opiniones' : 'Forma parte de la comunidad del laboratorio xamwell'}
+                  {activeTab === 'login' ? 'Entrá para ver tus pedidos y opiniones' : 'Para comprar y seguir tus pedidos'}
                 </p>
               </div>
 
@@ -138,7 +138,7 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
                   className="p-4 bg-green-50 text-green-700 text-xs font-bold rounded-2xl flex items-center gap-3 border border-green-100"
                 >
                   <CheckCircle2 size={16} className="shrink-0 text-green-600" />
-                  <span>¡Cuenta creada con éxito! Iniciando sesión...</span>
+                  <span>Cuenta creada. Iniciando sesión...</span>
                 </motion.div>
               )}
 

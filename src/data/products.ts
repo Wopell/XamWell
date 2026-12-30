@@ -24,7 +24,7 @@ export const PRODUCTS: Product[] = [
     image: '/Pascuas/Esqueleto-conejo1-A.webp',
     images: ['/Pascuas/Esqueleto-conejo1-A.webp'],
     color: 'bg-[#EDE7F6]',
-    description: 'La versión de Pascua de nuestro esqueleto favorito.',
+    description: 'Un esqueleto con orejas de conejo. Pascua, pero más honesta.',
     emoji: '💀🐰'
   }),
   createProduct({
@@ -34,7 +34,7 @@ export const PRODUCTS: Product[] = [
     image: '/Pascuas/Helado-A.webp',
     images: ['/Pascuas/Helado-A.webp'],
     color: 'bg-[#BBDEFB]',
-    description: 'Un diseño premium de Helado impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'No se derrite. No se come. No entendió la consigna.',
     emoji: '📦'
   }),
   createProduct({
@@ -44,7 +44,7 @@ export const PRODUCTS: Product[] = [
     image: '/Pascuas/Huevete1-A.webp',
     images: ['/Pascuas/Huevete1-A.webp', '/Pascuas/huevete2-A.webp', '/Pascuas/Huevete3-A.webp'],
     color: 'bg-[#FFF9C4]',
-    description: 'Pollitos recién nacidos en sus cascarones de colores.',
+    description: 'Abrís el huevo y hay alguien adentro. Ya es tarde para pedir perdón.',
     emoji: '🐣'
   }),
   createProduct({
@@ -54,7 +54,7 @@ export const PRODUCTS: Product[] = [
     image: '/Pascuas/Huevo-orejas1-B.webp',
     images: ['/Pascuas/Huevo-orejas1-B.webp', '/Pascuas/Huevo-orejas2-B.webp'],
     color: 'bg-[#F3E5F5]',
-    description: 'Un huevo de pascua muy especial con orejitas de conejo.',
+    description: 'Un huevo con orejas. Escucha todo.',
     emoji: '🥚🐰'
   }),
   createProduct({
@@ -74,7 +74,7 @@ export const PRODUCTS: Product[] = [
     image: '/Pascuas/Nido-huevos1-A.webp',
     images: ['/Pascuas/Nido-huevos1-A.webp', '/Pascuas/Nido-huevos2-A.webp'],
     color: 'bg-[#E1F5FE]',
-    description: 'Una cesta completa con huevos decorados y sorpresas.',
+    description: 'Unos huevos en un nido. Nadie se hace cargo.',
     emoji: '🪺'
   }),
   createProduct({
@@ -115,7 +115,7 @@ export const PRODUCTS: Product[] = [
     image: '/Navidad/Esqueleto-navidad1-A.webp',
     images: ['/Navidad/Esqueleto-navidad1-A.webp'],
     color: 'bg-[#FFEBEE]',
-    description: 'Un toque alternativo para tu decoración decembrina.',
+    description: 'Se puso el gorro en Nochebuena y sigue esperando el brindis.',
     emoji: '💀🎄'
   }),
   createProduct({
@@ -125,7 +125,7 @@ export const PRODUCTS: Product[] = [
     image: '/Navidad/Guantes-navidad1-A.webp',
     images: ['/Navidad/Guantes-navidad1-A.webp'],
     color: 'bg-[#FFCDD2]',
-    description: 'Calidez tangible en un diseño de precisión.',
+    description: 'Guantes para tus llaves. Tus manos que se arreglen.',
     emoji: '🧤'
   }),
   createProduct({
@@ -135,7 +135,7 @@ export const PRODUCTS: Product[] = [
     image: '/Navidad/Muneco-estatua1-A.webp',
     images: ['/Navidad/Muneco-estatua1-A.webp'],
     color: 'bg-[#EF9A9A]',
-    description: 'El espíritu de la navidad en cada capa.',
+    description: 'Un muñeco de nieve que se sentó. Se cansó de esperar el frío.',
     emoji: '🎅'
   }),
   createProduct({
@@ -145,7 +145,7 @@ export const PRODUCTS: Product[] = [
     image: '/Navidad/Muneco-nieve1-A.webp',
     images: ['/Navidad/Muneco-nieve1-A.webp'],
     color: 'bg-[#FAFAFA]',
-    description: 'Diseño invernal que no se derrite.',
+    description: 'Navidad con 38 grados y no se derrite.',
     emoji: '☃️'
   }),
   createProduct({
@@ -155,7 +155,7 @@ export const PRODUCTS: Product[] = [
     image: '/Navidad/Zapatos-navidad1-A.webp',
     images: ['/Navidad/Zapatos-navidad1-A.webp', '/Navidad/Zapatos-navidad2-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Pasos festivos para tu llavero.',
+    description: 'Las botas de Papá Noel. Él no sabe que las tenemos.',
     emoji: '👟🎄'
   }),
   // Halloween
@@ -166,7 +166,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Ajolote-alien1-B.webp',
     images: ['/Halloween/Ajolote-alien1-B.webp', '/Halloween/Ajolote-alien2-B.webp'],
     color: 'bg-[#F3E5F5]',
-    description: 'Híbrido intergaláctico articulado.',
+    description: 'Vino de otro planeta a mirarte fijo. Misión cumplida.',
     emoji: '👽🦎'
   }),
   createProduct({
@@ -176,7 +176,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Calabaza1-A.webp',
     images: ['/Halloween/Calabaza1-A.webp', '/Halloween/Calabaza2-A.webp'],
     color: 'bg-[#FFF3E0]',
-    description: 'El icono de Halloween con acabado premium.',
+    description: 'Una calabaza con cuerpo. Nosotros tampoco preguntamos.',
     emoji: '🎃'
   }),
   createProduct({
@@ -186,7 +186,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Caldero-de-bruja-A.webp',
     images: ['/Halloween/Caldero-de-bruja-A.webp'],
     color: 'bg-[#ECEFF1]',
-    description: 'Donde ocurre la magia de la impresión 3D.',
+    description: 'No sabemos qué hay adentro. Es verde y con eso alcanza.',
     emoji: '🧙‍♀️'
   }),
   createProduct({
@@ -196,7 +196,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Contenedor-rojo-A.webp',
     images: ['/Halloween/Contenedor-rojo-A.webp'],
     color: 'bg-[#E1F5FE]',
-    description: 'Preservación de alta tecnología en miniatura.',
+    description: 'Guarda cosas chiquitas como si fueran secreto de Estado.',
     emoji: '🧊'
   }),
   createProduct({
@@ -206,7 +206,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Contenedor-verde-A.webp',
     images: ['/Halloween/Contenedor-verde-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Un diseño premium de Contenedor Verde impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Parece radiactivo. Es para guardar clips.',
     emoji: '📦'
   }),
   createProduct({
@@ -216,17 +216,17 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Dedo-bruja1-A.webp',
     images: ['/Halloween/Dedo-bruja1-A.webp', '/Halloween/Dedo-bruja2-A.webp'],
     color: 'bg-[#DCEDC8]',
-    description: 'Detalle escalofriante y textura única.',
+    description: 'Dedo de bruja, con uña y todo. A ella le quedan nueve.',
     emoji: '🧙‍♀️🖐️'
   }),
   createProduct({
     id: 'dedos zombies',
-    name: 'Dedos zombies',
+    name: 'Dedos Zombies',
     category: 'Halloween',
     image: '/Halloween/Dedos Zombies1-A.webp',
     images: ['/Halloween/Dedos Zombies1-A.webp', '/Halloween/Dedos zombies2-A.webp'],
     color: 'bg-[#F1F8E9]',
-    description: 'Para los amantes del terror clásico.',
+    description: 'Dedos sueltos. El dueño puede pasar a buscarlos en cualquier momento.',
     emoji: '🧟‍♂️🖐️'
   }),
   createProduct({
@@ -236,17 +236,17 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Dulce-maiz1-A.webp',
     images: ['/Halloween/Dulce-maiz1-A.webp', '/Halloween/Dulce-maiz2-A.webp'],
     color: 'bg-[#FCE4EC]',
-    description: 'Dulce o truco, pero que sea en 3D.',
+    description: 'Parece un caramelo. No lo muerdas.',
     emoji: '🍬'
   }),
   createProduct({
     id: 'esqueleto calabaza',
-    name: 'Esqueleto calabaza',
+    name: 'Esqueleto Calabaza',
     category: 'Halloween',
     image: '/Halloween/Esqueleto calabaza-A.webp',
     images: ['/Halloween/Esqueleto calabaza-A.webp'],
     color: 'bg-[#FFE0B2]',
-    description: 'Una fusión aterradora de dos iconos.',
+    description: 'Va con la calabaza abajo del brazo. Llega tarde a algo.',
     emoji: '💀🎃'
   }),
   createProduct({
@@ -256,7 +256,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Esqueleto-alien1-A.webp',
     images: ['/Halloween/Esqueleto-alien1-A.webp', '/Halloween/Esqueleto-alien2-A.webp', '/Halloween/Esqueleto-alien3-A.webp'],
     color: 'bg-[#EDE7F6]',
-    description: 'Anatomía extraexperimental de otro sistema solar.',
+    description: 'Lo desenterramos y nos miró. Ahora es tu problema.',
     emoji: '💀👽'
   }),
   createProduct({
@@ -266,7 +266,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Esqueleto-astronauta1-A.webp',
     images: ['/Halloween/Esqueleto-astronauta1-A.webp', '/Halloween/Esqueleto-astronauta2-A.webp'],
     color: 'bg-[#F5F5F5]',
-    description: 'Exploración espacial eterna.',
+    description: 'Salió a caminar por la Luna en 1969. Todavía no volvió.',
     emoji: '👨‍🚀💀'
   }),
   createProduct({
@@ -276,7 +276,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Esqueleto-playero1-A.webp',
     images: ['/Halloween/Esqueleto-playero1-A.webp', '/Halloween/Esqueleto-playero2-A.webp'],
     color: 'bg-[#FFF9C4]',
-    description: 'Incluso en el más allá, hay tiempo para la playa.',
+    description: 'Fue a la playa sin protector solar.',
     emoji: '💀🏖️'
   }),
   createProduct({
@@ -286,7 +286,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Gato-fantasma1-A.webp',
     images: ['/Halloween/Gato-fantasma1-A.webp', '/Halloween/Gato-fantasma2-A.webp'],
     color: 'bg-[#FAFAFA]',
-    description: 'Compañero espectral con siete vidas eternas.',
+    description: 'Un gato con una sábana encima. Da miedo igual.',
     emoji: '🐱👻'
   }),
   createProduct({
@@ -296,7 +296,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Hacha-calavera1-A.webp',
     images: ['/Halloween/Hacha-calavera1-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Herramienta de supervivencia con diseño industrial.',
+    description: 'Un hacha para tus llaves. Por si la puerta no abre.',
     emoji: '🪓'
   }),
   createProduct({
@@ -306,7 +306,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Marciano-UFO1-A.webp',
     images: ['/Halloween/Marciano-UFO1-A.webp', '/Halloween/Marciano-UFO2-A.webp'],
     color: 'bg-[#E8F5E9]',
-    description: 'Visitantes de otro mundo en tu bolsillo.',
+    description: 'Vino a estudiar la Tierra. Se quedó en un estante.',
     emoji: '🛸'
   }),
   createProduct({
@@ -316,7 +316,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Pie-grande1-A.webp',
     images: ['/Halloween/Pie-grande1-A.webp', '/Halloween/Pie-grande2-A.webp', '/Halloween/Pie-grande3-A.webp'],
     color: 'bg-[#D7CCC8]',
-    description: 'La leyenda ahora es tangible.',
+    description: 'Por fin una foto de Pie Grande que no salió movida.',
     emoji: '👣'
   }),
   createProduct({
@@ -326,7 +326,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/Tentaculo1-B.webp',
     images: ['/Halloween/Tentaculo1-B.webp', '/Halloween/Tentaculo2-B.webp'],
     color: 'bg-[#F8BBD0]',
-    description: 'Diseño orgánico inspirado en las profundidades.',
+    description: 'Es solo el tentáculo. No preguntes por el resto.',
     emoji: '🐙'
   }),
   createProduct({
@@ -336,7 +336,7 @@ export const PRODUCTS: Product[] = [
     image: '/Halloween/UFO-nave1-A.webp',
     images: ['/Halloween/UFO-nave1-A.webp', '/Halloween/UFO-nave2-A.webp'],
     color: 'bg-[#B2EBF2]',
-    description: 'Tecnología de vuelo no identificada, ahora en tu llavero.',
+    description: 'Una nave con patas. Aterrizó y siguió caminando.',
     emoji: '🛸'
   }),
   // Bonus
@@ -347,7 +347,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Ajolote-sentado-A.webp',
     images: ['/Bonus/Ajolote-sentado-A.webp'],
     color: 'bg-[#FCE4EC]',
-    description: 'La ternura del ajolote en una pose única.',
+    description: 'Se sentó. No piensa levantarse.',
     emoji: '🦎'
   }),
   createProduct({
@@ -357,7 +357,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Botella1-A.webp',
     images: ['/Bonus/Botella1-A.webp'],
     color: 'bg-[#E0F2F1]',
-    description: 'Contenedor minimalista de precisión.',
+    description: 'Una botella con patas. Nadie le preguntó adónde iba.',
     emoji: '🧪'
   }),
   createProduct({
@@ -367,7 +367,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Caja-de-jugo1-A.webp',
     images: ['/Bonus/Caja-de-jugo1-A.webp', '/Bonus/Caja-de-jugo2-A.webp'],
     color: 'bg-[#FFF3E0]',
-    description: 'Un detalle nostálgico y divertido.',
+    description: 'Jugo de ninguna fruta. Viene con las zapatillas puestas.',
     emoji: '🧃'
   }),
   createProduct({
@@ -377,7 +377,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Container-de-panda1-B.webp',
     images: ['/Bonus/Container-de-panda1-B.webp'],
     color: 'bg-[#F5F5F5]',
-    description: 'Almacenamiento funcional con estilo animal.',
+    description: 'Un panda que se abre al medio y te guarda cosas. Él está de acuerdo.',
     emoji: '🐼'
   }),
   createProduct({
@@ -387,7 +387,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Contenedor-de-huevo-B.webp',
     images: ['/Bonus/Contenedor-de-huevo-B.webp'],
     color: 'bg-[#FFF9C4]',
-    description: 'Diseño ovoide perfecto para pequeños objetos.',
+    description: 'Un huevo para guardar lo que quieras. Hasta un sapo: ya probamos.',
     emoji: '🥚'
   }),
   createProduct({
@@ -397,7 +397,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Contenedor-de-oso1-B.webp',
     images: ['/Bonus/Contenedor-de-oso1-B.webp', '/Bonus/Contenedor-de-oso2-B.webp'],
     color: 'bg-[#D7CCC8]',
-    description: 'Compañero robusto para guardar tus secretos.',
+    description: 'Le sacás la cabeza y guardás tus cosas. No se lo toma a mal.',
     emoji: '🐻'
   }),
   createProduct({
@@ -407,7 +407,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Chutulu1-A.webp',
     images: ['/Bonus/Chutulu1-A.webp', '/Bonus/Chutulu2-A.webp', '/Bonus/Chutulu3-A.webp'],
     color: 'bg-[#C5CAE9]',
-    description: 'El horror cósmico en un diseño soberbio.',
+    description: 'El horror cósmico, pero chiquito y con cara de que lo retaron.',
     emoji: '🐙👹'
   }),
   createProduct({
@@ -417,7 +417,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Emoju-WOW-A.webp',
     images: ['/Bonus/Emoju-WOW-A.webp'],
     color: 'bg-[#FFF176]',
-    description: 'La expresión perfecta de asombro.',
+    description: 'La cara de tu familia cuando le cuentes en qué gastaste la plata.',
     emoji: '😲'
   }),
   createProduct({
@@ -427,7 +427,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Gatito-escultura-A.webp',
     images: ['/Bonus/Gatito-escultura-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Arte felino impreso en alta resolución.',
+    description: 'Un gato que no tira nada del estante. Por ahora.',
     emoji: '🐱'
   }),
   createProduct({
@@ -437,7 +437,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Granja1-D.webp',
     images: ['/Bonus/Granja1-D.webp', '/Bonus/Granja2-D.webp', '/Bonus/Granja3-D.webp'],
     color: 'bg-[#BCAAA4]',
-    description: 'Arquitectura rural a escala de bolsillo.',
+    description: 'Un granero que entra en tu escritorio. Las vacas corren por tu cuenta.',
     emoji: '🏚️'
   }),
   createProduct({
@@ -447,7 +447,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Lata1-A.webp',
     images: ['/Bonus/Lata1-A.webp'],
     color: 'bg-[#B0BEC5]',
-    description: 'Diseño industrial clásico y funcional.',
+    description: 'Una lata con patas. No tiene gas ni apuro.',
     emoji: '🥫'
   }),
   createProduct({
@@ -457,7 +457,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Libro-verde-A.webp',
     images: ['/Bonus/Libro-verde-A.webp'],
     color: 'bg-[#BBDEFB]',
-    description: 'Para los amantes de las grandes historias.',
+    description: 'Dos piezas, cero páginas leídas. Igual queda culto en el estante.',
     emoji: '📚'
   }),
   createProduct({
@@ -467,7 +467,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Llavero-libro-A.webp',
     images: ['/Bonus/Llavero-libro-A.webp'],
     color: 'bg-[#E0F2F1]',
-    description: 'Un diseño premium de Llavero Libro impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'El único libro que vas a llevar a todos lados.',
     emoji: '📚🔑'
   }),
   createProduct({
@@ -487,7 +487,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Picnic1-A.webp',
     images: ['/Bonus/Picnic1-A.webp', '/Bonus/Picnic2-A.webp', '/Bonus/Picnic3-A.webp'],
     color: 'bg-[#FFE0B2]',
-    description: 'Un diseño premium de Picnic impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Un picnic sin hormigas.',
     emoji: '📦'
   }),
   createProduct({
@@ -507,7 +507,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Robot-bronce1-A.webp',
     images: ['/Bonus/Robot-bronce1-A.webp', '/Bonus/Robot-bronce2-A.webp'],
     color: 'bg-[#B0BEC5]',
-    description: 'Compañero mecánico de alta precisión.',
+    description: 'Lo programamos para no hacer nada. Es el mejor en lo suyo.',
     emoji: '🤖'
   }),
   createProduct({
@@ -517,7 +517,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Robot-gris1-A.webp',
     images: ['/Bonus/Robot-gris1-A.webp', '/Bonus/Robot-gris2-A.webp'],
     color: 'bg-[#E8F5E9]',
-    description: 'Un diseño premium de Robot Gris impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Igual al de bronce, pero gris. Él insiste en que no se parecen.',
     emoji: '🤖🩶'
   }),
   createProduct({
@@ -527,7 +527,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Sandalia1-A.webp',
     images: ['/Bonus/Sandalia1-A.webp', '/Bonus/Sandalia2-A.webp'],
     color: 'bg-[#FFCC80]',
-    description: 'Un detalle veraniego y ligero.',
+    description: 'Una ojota sola. La otra la perdiste en la costa.',
     emoji: '🩴'
   }),
   createProduct({
@@ -537,7 +537,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/T-rex-verde1-A.webp',
     images: ['/Bonus/T-rex-verde1-A.webp', '/Bonus/T-rex-verde2-A.webp'],
     color: 'bg-[#C8E6C9]',
-    description: 'La majestuosidad del T-Rex en una pose de museo.',
+    description: 'Un depredador de temer. Acá, sentado mirando el techo.',
     emoji: '🦖'
   }),
   createProduct({
@@ -547,7 +547,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Zapatilla-lapicero-A.webp',
     images: ['/Bonus/Zapatilla-lapicero-A.webp'],
     color: 'bg-[#FFCDD2]',
-    description: 'Estilo urbano y almacenamiento ingenioso.',
+    description: 'Una zapatilla para tus lápices. Talle único.',
     emoji: '👟'
   }),
   createProduct({
@@ -557,7 +557,7 @@ export const PRODUCTS: Product[] = [
     image: '/Bonus/Zapatilla-llavero1-A.webp',
     images: ['/Bonus/Zapatilla-llavero1-A.webp', '/Bonus/Zapatilla-llavero2-A.webp'],
     color: 'bg-[#BBDEFB]',
-    description: 'El accesorio perfecto para tus llaves.',
+    description: 'Una zapatilla para tus llaves. Ahora se te escapan más rápido.',
     emoji: '👟'
   }),
   // Amor
@@ -568,7 +568,7 @@ export const PRODUCTS: Product[] = [
     image: '/amor/cartita-de-amor-A.webp',
     images: ['/amor/cartita-de-amor-A.webp'],
     color: 'bg-[#F8BBD0]',
-    description: 'Un mensaje eterno impreso para siempre.',
+    description: 'Para decir "te quiero" sin tener que escribir nada.',
     emoji: '💌'
   }),
   createProduct({
@@ -578,7 +578,7 @@ export const PRODUCTS: Product[] = [
     image: '/amor/pajaritos1-A.webp',
     images: ['/amor/pajaritos1-A.webp', '/amor/pajaritos2-A.webp'],
     color: 'bg-[#C8E6C9]',
-    description: 'La armonía de la naturaleza en un diseño minimalista.',
+    description: 'Dos pajaritos que se miran. Uno de los dos sos vos.',
     emoji: '🦜'
   }),
   // Animalitos
@@ -589,7 +589,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Abejas1-A.webp',
     images: ['/Animalitos/Abejas1-A.webp', '/Animalitos/Abejas2-A.webp'],
     color: 'bg-[#FFF9C4]',
-    description: 'Una pequeña abeja que zumba con diseño y color.',
+    description: 'No pica, no zumba y no hace miel. Igual la vas a querer.',
     emoji: '🐝'
   }),
   createProduct({
@@ -599,7 +599,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Ajolote1-A.webp',
     images: ['/Animalitos/Ajolote1-A.webp', '/Animalitos/Ajolote2-A.webp', '/Animalitos/Ajolote3-A.webp'],
     color: 'bg-[#F3E5F5]',
-    description: 'Híbrido intergaláctico articulado.',
+    description: 'En la naturaleza está en peligro. Acá imprimimos los que hagan falta.',
     emoji: '👽🦎'
   }),
   createProduct({
@@ -609,7 +609,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Arania1-A.webp',
     images: ['/Animalitos/Arania1-A.webp', '/Animalitos/Arania2-A.webp', '/Animalitos/Arania3-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Ocho patas de pura diversión y precisión.',
+    description: 'Ocho patas y cero intención de asustarte.',
     emoji: '🕷️'
   }),
   createProduct({
@@ -619,7 +619,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Aridlla1-A.webp',
     images: ['/Animalitos/Aridlla1-A.webp', '/Animalitos/Ardilla2-A.webp'],
     color: 'bg-[#D7CCC8]',
-    description: 'Siempre buscando algo nuevo, ahora en tu estante.',
+    description: 'Se olvidó dónde dejó las nueces. Te mira por las dudas.',
     emoji: '🐿️'
   }),
   createProduct({
@@ -629,7 +629,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Babosa1-A.webp',
     images: ['/Animalitos/Babosa1-A.webp', '/Animalitos/Babosa2-A.webp', '/Animalitos/Babosa3-A.webp'],
     color: 'bg-[#FFD1DC]',
-    description: 'Un diseño premium de Babosa impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Una babosa con casa propia. Nosotros todavía no.',
     emoji: '🐌'
   }),
   createProduct({
@@ -639,7 +639,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Ballena1-A.webp',
     images: ['/Animalitos/Ballena1-A.webp', '/Animalitos/Ballena2-A.webp', '/Animalitos/Ballena3-A.webp', '/Animalitos/Ballena4-A.webp'],
     color: 'bg-[#BBDEFB]',
-    description: 'La majestuosidad del océano en una pieza minimalista.',
+    description: 'Una ballena que entra en la mano. Algo calculamos mal.',
     emoji: '🐋'
   }),
   createProduct({
@@ -649,17 +649,17 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Ballena-azul1-A.webp',
     images: ['/Animalitos/Ballena-azul1-A.webp', '/Animalitos/Ballena-azul2-A.webp', '/Animalitos/Ballena-azul3-A.webp', '/Animalitos/Ballena-azul4-A.webp'],
     color: 'bg-[#BBDEFB]',
-    description: 'La majestuosidad del océano en una pieza minimalista.',
+    description: 'El animal más grande del mundo, versión monoambiente.',
     emoji: '🐋'
   }),
   createProduct({
     id: 'bebe conejo',
-    name: 'Bebe conejo',
+    name: 'Bebé Conejo',
     category: 'Animalitos',
     image: '/Animalitos/Bebe Conejo1-A.webp',
     images: ['/Animalitos/Bebe Conejo1-A.webp', '/Animalitos/Bebe Conejo2-A.webp'],
     color: 'bg-[#F8BBD0]',
-    description: 'Un diseño premium de Bebe conejo impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Un bebé conejo. No hay chiste, miralo.',
     emoji: '📦'
   }),
   createProduct({
@@ -669,7 +669,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Brontosaurio-A.webp',
     images: ['/Animalitos/Brontosaurio-A.webp'],
     color: 'bg-[#FFCCBC]',
-    description: 'Un diseño premium de Brontosaurio impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Esperó 150 millones de años para estar en tu escritorio.',
     emoji: '🦕'
   }),
   createProduct({
@@ -679,7 +679,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Carpincho1-A.webp',
     images: ['/Animalitos/Carpincho1-A.webp', '/Animalitos/Carpincho2-A.webp'],
     color: 'bg-[#FCE4EC]',
-    description: 'Un diseño premium de Carpincho impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'No le preocupa nada. Podrías aprender.',
     emoji: '🦦'
   }),
   createProduct({
@@ -689,7 +689,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Cerdo1-A.webp',
     images: ['/Animalitos/Cerdo1-A.webp', '/Animalitos/Cerdo2-A.webp', '/Animalitos/Cerdo3-A.webp'],
     color: 'bg-[#F1F8E9]',
-    description: 'Un diseño premium de Cerdo impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Un chancho con cintura. La ciencia avanza.',
     emoji: '🐷'
   }),
   createProduct({
@@ -699,7 +699,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Cocodrilo1-A.webp',
     images: ['/Animalitos/Cocodrilo1-A.webp', '/Animalitos/Cocodrilo2-A.webp'],
     color: 'bg-[#FFF176]',
-    description: 'Un diseño premium de Cocodrilo impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Está quieto para que te confíes.',
     emoji: '🐊'
   }),
   createProduct({
@@ -709,7 +709,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Conejo1-A.webp',
     images: ['/Animalitos/Conejo1-A.webp', '/Animalitos/Conejo2-A.webp', '/Animalitos/Conejo3-A.webp'],
     color: 'bg-[#FFCDD2]',
-    description: 'Un diseño premium de Conejo impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Se paró en dos patas para que lo tomen en serio. No funcionó.',
     emoji: '🐰'
   }),
   createProduct({
@@ -719,7 +719,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Delfin1-A.webp',
     images: ['/Animalitos/Delfin1-A.webp'],
     color: 'bg-[#E0F2F1]',
-    description: 'Un diseño premium de Delfín impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Es más inteligente que nosotros. Lo disimula.',
     emoji: '🐬'
   }),
   createProduct({
@@ -729,7 +729,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Dragon1-C.webp',
     images: ['/Animalitos/Dragon1-C.webp', '/Animalitos/Dragon2-C.webp', '/Animalitos/Dragon3-C.webp'],
     color: 'bg-[#FCE4EC]',
-    description: 'Un diseño premium de Dragón impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Cuida tesoros. Por ahora le tocaron tus llaves y tres monedas.',
     emoji: '🐉'
   }),
   createProduct({
@@ -739,7 +739,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Dragon-bebe1-B.webp',
     images: ['/Animalitos/Dragon-bebe1-B.webp', '/Animalitos/Dragon-bebe2-B.webp'],
     color: 'bg-[#E8F5E9]',
-    description: 'Un diseño premium de Dragón Bebé impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Todavía no tira fuego. Dale tiempo.',
     emoji: '🐉👶'
   }),
   createProduct({
@@ -749,7 +749,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Dragon-del-amor1-B.webp',
     images: ['/Animalitos/Dragon-del-amor1-B.webp', '/Animalitos/Dragon-del-amor2-B.webp'],
     color: 'bg-[#EDE7F6]',
-    description: 'Un diseño premium de Dragón del Amor impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Un dragón que vino a hablar de sus sentimientos.',
     emoji: '🐉💖'
   }),
   createProduct({
@@ -759,7 +759,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Dragones-colore1-C.webp',
     images: ['/Animalitos/Dragones-colore1-C.webp', '/Animalitos/Dragones-colore2-C.webp'],
     color: 'bg-[#E0F2F1]',
-    description: 'Un diseño premium de Dragones de Colores impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Íbamos a hacer uno solo. Después vimos los otros colores.',
     emoji: '🐉🎨'
   }),
   createProduct({
@@ -769,7 +769,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Elefante1-A.webp',
     images: ['/Animalitos/Elefante1-A.webp', '/Animalitos/Elefante2-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Sabiduría y diseño en una sola pieza.',
+    description: 'Nunca se olvida de nada. Ni de lo que dijiste en 2019.',
     emoji: '🐘'
   }),
   createProduct({
@@ -779,7 +779,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Escorpion1-B.webp',
     images: ['/Animalitos/Escorpion1-B.webp', '/Animalitos/Escorpion2-B.webp'],
     color: 'bg-[#B0BEC5]',
-    description: 'Un diseño premium de Escorpión impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'No pica. Se lo tomó bastante bien.',
     emoji: '📦'
   }),
   createProduct({
@@ -789,7 +789,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Estrella-de-mar1-A.webp',
     images: ['/Animalitos/Estrella-de-mar1-A.webp', '/Animalitos/Estrella-de-mar2-A.webp', '/Animalitos/Estrella-de-mar3-A.webp', '/Animalitos/Estrella-de-mar4-A.webp'],
     color: 'bg-[#FFCCBC]',
-    description: 'Un diseño premium de Estrella de Mar impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Cinco brazos y ninguno para ayudar.',
     emoji: '⭐'
   }),
   createProduct({
@@ -799,7 +799,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Foca1-A.webp',
     images: ['/Animalitos/Foca1-A.webp', '/Animalitos/Foca2-A.webp', '/Animalitos/Foca3-A.webp'],
     color: 'bg-[#B2EBF2]',
-    description: 'Un diseño premium de Foca impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Aplaude por dentro.',
     emoji: '🦭'
   }),
   createProduct({
@@ -809,7 +809,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Gato1-A.webp',
     images: ['/Animalitos/Gato1-A.webp', '/Animalitos/Gato2-A.webp', '/Animalitos/Gato3-A.webp'],
     color: 'bg-[#FAFAFA]',
-    description: 'Compañero espectral con siete vidas eternas.',
+    description: 'Te ignora como uno de verdad, pero sin pelos en la ropa.',
     emoji: '🐱👻'
   }),
   createProduct({
@@ -819,17 +819,17 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Gecko1-A.webp',
     images: ['/Animalitos/Gecko1-A.webp', '/Animalitos/Gecko2-A.webp'],
     color: 'bg-[#FCE4EC]',
-    description: 'Un diseño premium de Gecko impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Los de verdad caminan por las paredes. Este necesita que lo subas.',
     emoji: '🦎'
   }),
   createProduct({
     id: 'grande dragon',
-    name: 'Grande dragon',
+    name: 'Dragón Grande',
     category: 'Animalitos',
     image: '/Animalitos/Grande Dragon1-C.webp',
     images: ['/Animalitos/Grande Dragon1-C.webp', '/Animalitos/Grande Dragon2-C.webp', '/Animalitos/Grande Dragon3-C.webp'],
     color: 'bg-[#FFCDD2]',
-    description: 'Un diseño premium de Grande dragon impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Como el dragón, pero más. Avisá en tu casa antes de pedirlo.',
     emoji: '📦'
   }),
   createProduct({
@@ -839,7 +839,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Gusanitos-A.webp',
     images: ['/Animalitos/Gusanitos-A.webp'],
     color: 'bg-[#FFCCBC]',
-    description: 'Un diseño premium de Gusanitos impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Gusanos con un regalo en la cabeza. Nadie los pidió. Igual los hicimos.',
     emoji: '📦'
   }),
   createProduct({
@@ -849,7 +849,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Jirafa1-A.webp',
     images: ['/Animalitos/Jirafa1-A.webp'],
     color: 'bg-[#BBDEFB]',
-    description: 'Un diseño premium de Jirafa impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Ve todo desde arriba. No opina, pero se nota.',
     emoji: '🦒'
   }),
   createProduct({
@@ -859,7 +859,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Lagartija1-A.webp',
     images: ['/Animalitos/Lagartija1-A.webp'],
     color: 'bg-[#B2EBF2]',
-    description: 'Un diseño premium de Lagartija impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Toma sol sin sol.',
     emoji: '🦎'
   }),
   createProduct({
@@ -869,7 +869,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Leon1-A.webp',
     images: ['/Animalitos/Leon1-A.webp', '/Animalitos/Leon2-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Un diseño premium de León impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'El rey de la selva, sin selva.',
     emoji: '🦁'
   }),
   createProduct({
@@ -879,17 +879,17 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Manati1-A.webp',
     images: ['/Animalitos/Manati1-A.webp'],
     color: 'bg-[#FFF3E0]',
-    description: 'Un diseño premium de Manatí impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Cara de lunes, todos los días.',
     emoji: '📦'
   }),
   createProduct({
     id: 'meduza',
-    name: 'Meduza',
+    name: 'Medusa',
     category: 'Animalitos',
     image: '/Animalitos/Meduza1-A.webp',
     images: ['/Animalitos/Meduza1-A.webp', '/Animalitos/Meduza2-A.webp'],
     color: 'bg-[#FFD1DC]',
-    description: 'Un diseño premium de Meduza impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Va por la vida sin huesos y sin apuro.',
     emoji: '🪼'
   }),
   createProduct({
@@ -899,7 +899,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Mono1-A.webp',
     images: ['/Animalitos/Mono1-A.webp', '/Animalitos/Mono2-A.webp', '/Animalitos/Mono3-A.webp'],
     color: 'bg-[#C5CAE9]',
-    description: 'Un diseño premium de Mono impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Le falta una banana y no puede pensar en otra cosa.',
     emoji: '🐵'
   }),
   createProduct({
@@ -909,7 +909,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Murcielago1-A.webp',
     images: ['/Animalitos/Murcielago1-A.webp'],
     color: 'bg-[#E8F5E9]',
-    description: 'Un diseño premium de Murciélago impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Duerme de día, mira de noche y no paga alquiler.',
     emoji: '🦇'
   }),
   createProduct({
@@ -919,7 +919,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Narval1-A.webp',
     images: ['/Animalitos/Narval1-A.webp', '/Animalitos/Narval2-A.webp'],
     color: 'bg-[#F3E5F5]',
-    description: 'Un diseño premium de Narval impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Una ballena con un cuerno. Esta no la inventamos nosotros.',
     emoji: '🐳'
   }),
   createProduct({
@@ -929,7 +929,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Nessi1-A.webp',
     images: ['/Animalitos/Nessi1-A.webp', '/Animalitos/Nessi2-A.webp', '/Animalitos/Nessi3-A.webp'],
     color: 'bg-[#B2DFDB]',
-    description: 'La leyenda del lago, ahora capturada en 3D.',
+    description: 'Años buscándola en un lago y estaba en nuestra impresora.',
     emoji: '🦕'
   }),
   createProduct({
@@ -939,7 +939,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Oruga1-A.webp',
     images: ['/Animalitos/Oruga1-A.webp', '/Animalitos/Oruga2-A.webp', '/Animalitos/Oruga3-A.webp'],
     color: 'bg-[#DCEDC8]',
-    description: 'Movimiento y color en cada segmento.',
+    description: 'Algún día va a ser mariposa. No la apures.',
     emoji: '🐛'
   }),
   createProduct({
@@ -949,7 +949,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Oso1-A.webp',
     images: ['/Animalitos/Oso1-A.webp', '/Animalitos/Oso2-A.webp'],
     color: 'bg-[#FFEBEE]',
-    description: 'Un diseño premium de Oso impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Abraza poco, pero es por el tamaño.',
     emoji: '🐻'
   }),
   createProduct({
@@ -959,7 +959,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Oveja1-A.webp',
     images: ['/Animalitos/Oveja1-A.webp', '/Animalitos/Oveja2-A.webp', '/Animalitos/Oveja3-A.webp'],
     color: 'bg-[#F5F5F5]',
-    description: 'Ternura táctil para tu colección.',
+    description: 'Contala cuando no puedas dormir. Es una sola, no tarda mucho.',
     emoji: '🐑'
   }),
   createProduct({
@@ -969,7 +969,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pato1-A.webp',
     images: ['/Animalitos/Pato1-A.webp', '/Animalitos/Pato2-A.webp'],
     color: 'bg-[#FFF59D]',
-    description: 'El clásico de toda la vida, reinventado.',
+    description: 'Cuac.',
     emoji: '🦆'
   }),
   createProduct({
@@ -979,17 +979,17 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pavo1-A.webp',
     images: ['/Animalitos/Pavo1-A.webp'],
     color: 'bg-[#F8BBD0]',
-    description: 'Un diseño premium de Pavo impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Contento de que acá no se festeje Acción de Gracias.',
     emoji: '🦚'
   }),
   createProduct({
     id: 'pequeno pulpo',
-    name: 'Pequeno pulpo',
+    name: 'Pequeño Pulpo',
     category: 'Animalitos',
     image: '/Animalitos/Pequeno Pulpo1-B.webp',
     images: ['/Animalitos/Pequeno Pulpo1-B.webp', '/Animalitos/Pequeno Pulpo2-B.webp'],
     color: 'bg-[#EDE7F6]',
-    description: 'Un diseño premium de Pequeno pulpo impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Ocho brazos chiquitos. Todos ocupados.',
     emoji: '📦'
   }),
   createProduct({
@@ -999,7 +999,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pequeno-ajolote1-A.webp',
     images: ['/Animalitos/Pequeno-ajolote1-A.webp', '/Animalitos/Pequeno-ajolote2-A.webp'],
     color: 'bg-[#CFD8DC]',
-    description: 'Un diseño premium de Pequeño Ajolote impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'El ajolote, pero más chico. Ocupa menos y te mira igual.',
     emoji: '🦎👶'
   }),
   createProduct({
@@ -1009,7 +1009,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pequeno-Cocodrilo1-A.webp',
     images: ['/Animalitos/Pequeno-Cocodrilo1-A.webp', '/Animalitos/Pequeno-Cocodrilo2-A.webp'],
     color: 'bg-[#FFCC80]',
-    description: 'Un diseño premium de Pequeño Cocodrilo impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Todavía no da miedo. Está trabajando en eso.',
     emoji: '🐊👶'
   }),
   createProduct({
@@ -1019,7 +1019,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pequeno-Dragon1-A.webp',
     images: ['/Animalitos/Pequeno-Dragon1-A.webp', '/Animalitos/Pequeno-Dragon2-A.webp'],
     color: 'bg-[#D7CCC8]',
-    description: 'Un diseño premium de Pequeño Dragón impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Quiere quemar una aldea. Le da para una tostada.',
     emoji: '📦'
   }),
   createProduct({
@@ -1029,7 +1029,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pequeno-gato1-A.webp',
     images: ['/Animalitos/Pequeno-gato1-A.webp', '/Animalitos/Pequeno-gato2-A.webp'],
     color: 'bg-[#BBDEFB]',
-    description: 'Un diseño premium de Pequeño Gato impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'El mismo desprecio, en menos espacio.',
     emoji: '🐱👶'
   }),
   createProduct({
@@ -1039,7 +1039,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pequeno-tiburon1-A.webp',
     images: ['/Animalitos/Pequeno-tiburon1-A.webp', '/Animalitos/Pequeno-tiburon2-A.webp'],
     color: 'bg-[#FFCCBC]',
-    description: 'Un diseño premium de Pequeño Tiburón impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Cuida tus llaves. No le ofrezcas la mano.',
     emoji: '📦'
   }),
   createProduct({
@@ -1049,7 +1049,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Perrito1-A.webp',
     images: ['/Animalitos/Perrito1-A.webp', '/Animalitos/Perrito2-A.webp'],
     color: 'bg-[#FFFACD]',
-    description: 'Un diseño premium de Perrito impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Le dijimos "quieto" y lo cumple mejor que nadie.',
     emoji: '🐶'
   }),
   createProduct({
@@ -1059,7 +1059,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pinguino1-A.webp',
     images: ['/Animalitos/Pinguino1-A.webp', '/Animalitos/Pinguino2-A.webp', '/Animalitos/Pinguino3-A.webp'],
     color: 'bg-[#ECEFF1]',
-    description: 'Elegancia y frío en una sola pieza.',
+    description: 'Siempre de traje. Nunca lo invitan a nada.',
     emoji: '🐧'
   }),
   createProduct({
@@ -1069,7 +1069,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Puercoespin1-A.webp',
     images: ['/Animalitos/Puercoespin1-A.webp', '/Animalitos/Puercoespin2-A.webp'],
     color: 'bg-[#FFFACD]',
-    description: 'Un diseño premium de Puercoespín impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Pinches que no pinchan. Puro marketing.',
     emoji: '🦔'
   }),
   createProduct({
@@ -1079,7 +1079,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Pulpo1-B.webp',
     images: ['/Animalitos/Pulpo1-B.webp', '/Animalitos/Pulpo2-B.webp', '/Animalitos/Pulpo3-B.webp'],
     color: 'bg-[#F3E5F5]',
-    description: 'Mucho más que ocho tentáculos.',
+    description: 'Ocho tentáculos y ninguno te alcanza el mate.',
     emoji: '🐙'
   }),
   createProduct({
@@ -1089,17 +1089,17 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Reno-A.webp',
     images: ['/Animalitos/Reno-A.webp'],
     color: 'bg-[#FFE0B2]',
-    description: 'Un diseño premium de Reno impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Trabaja una noche al año. Un genio.',
     emoji: '📦'
   }),
   createProduct({
     id: 'sapete',
-    name: 'Sapete',
+    name: 'Sapotote',
     category: 'Animalitos',
     image: '/Animalitos/Sapete1-A.webp',
     images: ['/Animalitos/Sapete1-A.webp'],
     color: 'bg-[#E1F5FE]',
-    description: 'Un diseño premium de Sapete impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'No sabemos por qué lo hicimos. Pero miralo.',
     emoji: '🐸'
   }),
   createProduct({
@@ -1109,7 +1109,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Serpiente1-C.webp',
     images: ['/Animalitos/Serpiente1-C.webp', '/Animalitos/Serpiente2-C.webp', '/Animalitos/Serpiente3-C.webp'],
     color: 'bg-[#ECEFF1]',
-    description: 'Un diseño premium de Serpiente impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Se retuerce toda. No sabemos si está bien o es así.',
     emoji: '🐍'
   }),
   createProduct({
@@ -1119,7 +1119,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Stegosaurus1-A.webp',
     images: ['/Animalitos/Stegosaurus1-A.webp', '/Animalitos/Stegosaurus2-A.webp'],
     color: 'bg-[#FFEBEE]',
-    description: 'Un diseño premium de Stegosaurus impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Placas en el lomo y cerebro de nuez. Lo queremos igual.',
     emoji: '🦕'
   }),
   createProduct({
@@ -1129,7 +1129,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/T-rex1-A.webp',
     images: ['/Animalitos/T-rex1-A.webp'],
     color: 'bg-[#C8E6C9]',
-    description: 'La majestuosidad del T-Rex en una pose de museo.',
+    description: 'El terror del Cretácico, acostado boca abajo.',
     emoji: '🦖'
   }),
   createProduct({
@@ -1139,7 +1139,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Tibuiron1-A.webp',
     images: ['/Animalitos/Tibuiron1-A.webp', '/Animalitos/Tiburon2-A.webp'],
     color: 'bg-[#FFCCBC]',
-    description: 'Un diseño premium de Tiburón impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Con la musiquita de fondo da más miedo. La ponés vos.',
     emoji: '📦'
   }),
   createProduct({
@@ -1149,7 +1149,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Tortuga1-A.webp',
     images: ['/Animalitos/Tortuga1-A.webp'],
     color: 'bg-[#FFE0B2]',
-    description: 'Un diseño premium de Tortuga impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Llega tarde a todos lados. Por suerte, del envío nos ocupamos nosotros.',
     emoji: '🐢'
   }),
   createProduct({
@@ -1159,7 +1159,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Triceratops1-A.webp',
     images: ['/Animalitos/Triceratops1-A.webp'],
     color: 'bg-[#FFF176]',
-    description: 'Un diseño premium de Triceratops impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Tres cuernos y ningún enemigo.',
     emoji: '🦖'
   }),
   createProduct({
@@ -1169,7 +1169,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Unicornio-A.webp',
     images: ['/Animalitos/Unicornio-A.webp'],
     color: 'bg-[#DCEDC8]',
-    description: 'Un diseño premium de Unicornio impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Existe. Lo imprimimos un martes.',
     emoji: '🦄'
   }),
   createProduct({
@@ -1179,7 +1179,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Zorro1-A.webp',
     images: ['/Animalitos/Zorro1-A.webp', '/Animalitos/Zorro2-A.webp'],
     color: 'bg-[#F3E5F5]',
-    description: 'Un diseño premium de Zorro impreso en 3D con alta precisión, ideal para decorar o regalar.',
+    description: 'Tan astuto que ya te convenció de mirarlo.',
     emoji: '🦊'
   })
 ];

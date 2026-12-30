@@ -87,7 +87,7 @@ export function MercadoPagoSetupModal({ onClose, onSaveSuccess, onUseLocalMock }
         <div className="p-8 space-y-6 flex-1 overflow-y-auto max-h-[75vh]">
           <div className="space-y-3.5 text-xs text-xam-dark font-medium leading-relaxed">
             <p>
-              Para procesar cobros reales que <strong>validen números de tarjeta</strong>, vencimientos e ingresen dinero a tu cuenta (tal como funciona en WooCommerce o Shopify), debes vincular tus credenciales de Mercado Pago.
+              Para procesar cobros reales que <strong>validen números de tarjeta</strong>, vencimientos e ingresen dinero a tu cuenta (tal como funciona en WooCommerce o Shopify), tenés que vincular tus credenciales de Mercado Pago.
             </p>
 
             <div className="p-4 bg-white rounded-2xl border border-xam-teal/5 shadow-sm space-y-2">

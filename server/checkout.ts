@@ -89,7 +89,7 @@ export async function createCheckout(payload: unknown, config: CheckoutConfig): 
 
   const { delivery, errors } = validateDelivery((payload as { delivery?: unknown }).delivery);
   if (Object.keys(errors).length > 0) {
-    return fail(400, 'invalid_delivery', 'Revisa los datos de entrega.');
+    return fail(400, 'invalid_delivery', 'Revisá los datos de entrega.');
   }
 
   const products = productIds.map((id: string) => PRODUCTS_BY_ID.get(id)!);
@@ -121,7 +121,7 @@ export async function createCheckout(payload: unknown, config: CheckoutConfig): 
   let orderId: string | null = null;
   if (config.backend) {
     const buyer = await config.backend.verifyBuyer(config.idToken);
-    if (!buyer) return fail(401, 'auth_required', 'Tu sesión venció. Ingresa de nuevo para pagar.');
+    if (!buyer) return fail(401, 'auth_required', 'Tu sesión venció. Ingresá de nuevo para pagar.');
     try {
       // Saved before paying, so every payment has an order waiting for it.
       orderId = await createOrder(config.backend.db, { buyer, products, delivery, exchangeRate: DOLAR_BLUE });

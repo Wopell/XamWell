@@ -7,22 +7,22 @@ export function ArchiveView() {
     {
       id: 'cults3d',
       name: 'Cults 3D',
-      description: 'Encontrá el diseño perfecto entre miles de modelos profesionales. Copiá el link y envianoslo para que nosotros lo imprimamos por vos.',
+      description: 'Miles de modelos, desde llaveros hasta cosas que no sabríamos explicar. Copiá el link, mandánoslo y lo imprimimos.',
       url: 'https://cults3d.com/',
       color: 'bg-indigo-500',
       textColor: 'text-indigo-500',
       icon: <Layers size={40} />,
-      stats: '120+ Modelos'
+      stats: 'Página externa'
     },
     {
       id: 'makerworld',
       name: 'MakerWorld',
-      description: 'Explorá una de las bibliotecas más grandes del mundo 3D. Elegí lo que quieras y nosotros nos encargamos de traerlo a la realidad.',
+      description: 'Otra biblioteca enorme. Elegí lo que quieras, pasanos el link y nosotros ponemos el plástico.',
       url: 'https://makerworld.com/',
       color: 'bg-xam-yellow',
       textColor: 'text-xam-yellow',
       icon: <Globe size={40} />,
-      stats: 'Portal Activo'
+      stats: 'Página externa'
     }
   ];
 
@@ -45,7 +45,7 @@ export function ArchiveView() {
               transition={{ duration: 0.45, ease: EASE_OUT }}
               className="inline-block px-6 py-2 bg-xam-dark text-xam-cream text-[10px] md:text-xs font-black uppercase tracking-[0.4em] rounded-full"
             >
-              Recursos Digitales
+              Modelos para elegir
             </motion.div>
             <motion.h1 
               initial={{ opacity: 0, scale: 0.9 }}
@@ -61,7 +61,7 @@ export function ArchiveView() {
               transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 }}
               className="text-lg md:text-2xl font-bold opacity-60 uppercase tracking-widest max-w-2xl mx-auto"
             >
-              Accede a nuestra biblioteca de diseños en las mejores plataformas del mundo 3D.
+              Alguien ya modeló casi todo. Elegí algo de estas páginas y, si su licencia lo permite, lo imprimimos.
             </motion.p>
           </div>
         </div>
@@ -107,7 +107,7 @@ export function ArchiveView() {
 
                 <div className="relative z-10 mt-12 flex items-center gap-4">
                     <div className="px-8 py-4 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest group-hover:bg-xam-dark transition-colors shadow-lg">
-                        Visitar Repositorio
+                        Ver modelos
                     </div>
                     <div className="w-12 h-12 rounded-full border-2 border-xam-teal/10 flex items-center justify-center text-xam-teal group-hover:bg-xam-lime group-hover:border-xam-lime group-hover:text-xam-dark transition-colors">
                         <ExternalLink size={18} />
@@ -116,7 +116,7 @@ export function ArchiveView() {
 
                 {/* Decorative Elements */}
                 <div className="absolute bottom-12 right-12 opacity-[0.03] select-none pointer-events-none text-6xl sm:text-8xl md:text-9xl font-black font-sans tracking-tighter uppercase">
-                    Archive
+                    Archivo
                 </div>
             </motion.a>
           ))}
@@ -132,10 +132,10 @@ export function ArchiveView() {
             <div className="space-y-4 text-center md:text-left">
                 <div className="flex items-center justify-center md:justify-start gap-2 text-xam-lime">
                     <Zap size={20} fill="currentColor" />
-                    <span className="text-[10px] font-black uppercase tracking-[0.4em]">Actualización 2026</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em]">¿No encontraste nada?</span>
                 </div>
-                <h3 className="text-4xl md:text-6xl font-black font-sans tracking-tighter text-xam-cream">COLABORACIÓN SIN LÍMITES</h3>
-                <p className="text-white/40 font-bold uppercase tracking-widest text-xs">Descarga, Mejora y Comparte tus impresiones con el Lab.</p>
+                <h3 className="text-4xl md:text-6xl font-black font-sans tracking-tighter text-xam-cream">CONTANOS LA IDEA IGUAL</h3>
+                <p className="text-white/40 font-bold uppercase tracking-widest text-xs">Si el archivo no existe, lo vemos juntos.</p>
             </div>
             <div className="flex gap-4">
                 <div className="w-16 h-16 rounded-full border border-white/10 flex items-center justify-center text-white/20 hover:text-xam-lime transition-colors animate-pulse">

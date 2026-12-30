@@ -9,6 +9,8 @@ interface CollectionViewProps {
   addToCart: (product: Product) => void;
   formatPrice: (price: number) => string;
   onSelectProduct: (product: Product) => void;
+  /** Lleva a Diseño a medida, donde está el formulario de presupuesto. */
+  onRequestQuote: () => void;
   /** Categoría con la que abre la vista (p. ej. al venir desde la home). */
   initialCategory?: string;
   /** Enfoca el buscador al abrir (ícono de búsqueda del navbar). */
@@ -37,7 +39,7 @@ function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt
   );
 }
 
-export function CollectionView({ addToCart, formatPrice, onSelectProduct, initialCategory = 'Todos', autoFocusSearch = false }: CollectionViewProps) {
+export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequestQuote, initialCategory = 'Todos', autoFocusSearch = false }: CollectionViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -165,7 +167,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                         transition={{ delay: 0.04, duration: 0.35, ease: EASE_OUT }}
                         className="inline-block px-4 py-1.5 bg-xam-lime text-xam-dark text-[10px] md:text-xs font-black uppercase tracking-[0.2em] rounded-full"
                     >
-                        Destacado de la Semana
+                        Mirá esto
                     </motion.div>
                     <motion.h2 
                         onClick={() => onSelectProduct(featured)}
@@ -196,7 +198,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                             onClick={() => addToCart(featured)}
                             className="bg-xam-dark text-xam-cream px-10 py-5 rounded-full font-black text-sm uppercase tracking-widest hover:bg-xam-teal transition-colors flex items-center gap-3 shadow-xl"
                         >
-                            Comprar Ahora <ArrowRight size={18} />
+                            Lo quiero <ArrowRight size={18} />
                         </button>
                         <span className="text-4xl font-sans font-black text-xam-teal uppercase tracking-tighter">
                             {formatPrice(featured.price)}
@@ -283,30 +285,12 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                 </div>
             </div>
 
-            <div className="space-y-6">
-                <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-xam-teal/40 border-b border-xam-teal/10 pb-4">Filtrar por</h3>
-                <div className="space-y-4">
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                        <input type="checkbox" className="w-5 h-5 border-2 border-xam-teal rounded-md accent-xam-teal" />
-                        <span className="text-xs font-bold uppercase tracking-widest opacity-60 group-hover:opacity-100 transition-opacity">En Oferta</span>
-                    </label>
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                        <input type="checkbox" className="w-5 h-5 border-2 border-xam-teal rounded-md accent-xam-teal" />
-                        <span className="text-xs font-bold uppercase tracking-widest opacity-60 group-hover:opacity-100 transition-opacity">Nuevo</span>
-                    </label>
-                    <label className="flex items-center gap-3 cursor-pointer group">
-                        <input type="checkbox" className="w-5 h-5 border-2 border-xam-teal rounded-md accent-xam-teal" />
-                        <span className="text-xs font-bold uppercase tracking-widest opacity-60 group-hover:opacity-100 transition-opacity">Stock Limitado</span>
-                    </label>
-                </div>
-            </div>
-
             <div className="p-8 bg-xam-teal text-xam-cream rounded-[2.5rem] space-y-6 relative overflow-hidden group font-sans">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-16 -mt-16 transition-transform duration-300 ease-out group-hover:scale-150" />
-                <h4 className="text-2xl font-black tracking-tighter leading-tight relative">¿Buscas algo personalizado?</h4>
-                <p className="text-xs opacity-70 font-bold relative">Traemos tus ideas al mundo físico con precisión industrial.</p>
-                <button className="w-full py-4 bg-xam-lime text-xam-dark rounded-full font-black text-[10px] uppercase tracking-widest hover:scale-105 transition-transform relative">
-                    Pedir Cotización
+                <h4 className="text-2xl font-black tracking-tighter leading-tight relative">¿Buscás algo que no está?</h4>
+                <p className="text-xs opacity-70 font-bold relative">Contanos qué es y lo imprimimos. No hacemos preguntas.</p>
+                <button type="button" onClick={onRequestQuote} className="w-full py-4 bg-xam-lime text-xam-dark rounded-full font-black text-[10px] uppercase tracking-widest hover:scale-105 transition-transform relative">
+                    Pedir presupuesto
                 </button>
             </div>
           </aside>
@@ -357,12 +341,12 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
             {filteredProducts.length === 0 ? (
                 <div className="py-24 text-center space-y-6">
                     <div className="text-8xl opacity-10">🔍</div>
-                    <h3 className="text-2xl font-black uppercase tracking-widest text-xam-teal/40">No se encontraron productos</h3>
+                    <h3 className="text-2xl font-black uppercase tracking-widest text-xam-teal/40">Eso todavía no lo hicimos</h3>
                     <button 
                         onClick={() => { setSearchTerm(''); setSelectedCategory('Todos'); }}
                         className="text-xs font-black uppercase tracking-[0.2em] underline underline-offset-8 text-xam-teal"
                     >
-                        Limpiar todos los filtros
+                        Ver todo de nuevo
                     </button>
                 </div>
             ) : (
@@ -475,10 +459,10 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
         <div className="max-w-7xl mx-auto px-6 md:px-12">
             <div className="flex justify-between items-end mb-16">
                 <div>
-                    <h2 className="text-4xl md:text-6xl font-black tracking-tighter text-xam-teal uppercase">Recomendaciones</h2>
+                    <h2 className="text-4xl md:text-6xl font-black tracking-tighter text-xam-teal uppercase">Ya que estás</h2>
                     <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40 mt-4 leading-relaxed">
-                        Seleccionamos piezas que complementan tu estilo.<br/>
-                        Encuentra lo que no sabías que necesitabas.
+                        Tampoco las necesitás.<br/>
+                        Te avisamos por las dudas.
                     </p>
                 </div>
                 <div className="flex gap-4">
@@ -518,7 +502,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
                                 onClick={(e) => { e.stopPropagation(); addToCart(product); }}
                                 className="absolute bottom-10 left-1/2 -translate-x-1/2 px-8 py-4 bg-white text-xam-dark rounded-full font-black text-[10px] uppercase tracking-widest opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-[opacity,transform,translate,scale,rotate] duration-200 ease-out shadow-2xl flex items-center gap-2 pointer-events-none group-hover:pointer-events-auto"
                             >
-                                Rápido Añadir <ShoppingCart size={14} />
+                                Agregar <ShoppingCart size={14} />
                             </button>
                         </div>
                         <h4 className="font-black uppercase text-sm tracking-tight text-xam-dark group-hover:text-xam-teal transition-colors mb-1">{product.name}</h4>
@@ -532,26 +516,22 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, initia
         </div>
       </section>
 
-      {/* Newsletter / CTA */}
+      {/* Instagram */}
       <section className="bg-xam-dark text-xam-cream p-12 md:p-24 m-6 md:m-12 rounded-[4rem] relative overflow-hidden">
         <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#FFFF00 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
         
         <div className="relative z-10 max-w-2xl mx-auto text-center space-y-8">
-            <h2 className="text-4xl md:text-7xl font-black tracking-tighter leading-none">¿LISTO PARA TU PRÓXIMO LANZAMIENTO?</h2>
-            <p className="text-sm md:text-lg font-bold opacity-60">Suscríbete para acceso anticipado a la Serie 02 y descuentos exclusivos para coleccionistas.</p>
+            <h2 className="text-3xl md:text-7xl font-black tracking-tighter leading-none">SEGUIMOS IMPRIMIENDO</h2>
+            <p className="text-sm md:text-lg font-bold opacity-60">En Instagram mostramos lo que va saliendo de la máquina. Incluso lo que nadie pidió.</p>
             
-            <div className="flex flex-col md:flex-row gap-4">
-                <input 
-                    type="email" 
-                    placeholder="TU EMAIL..."
-                    className="flex-1 bg-white/10 border-2 border-white/10 focus:border-xam-lime rounded-full px-8 py-5 text-sm font-black outline-none transition-colors placeholder:text-white/20"
-                />
-                <button className="bg-xam-lime text-xam-dark px-10 py-5 rounded-full font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-[0.97] transition-transform ease-out">
-                    Unirme al Lab
-                </button>
-            </div>
-            
-            <p className="text-[9px] font-bold opacity-30 uppercase tracking-[0.3em]">Respetamos tu privacidad. No enviamos spam, solo innovación.</p>
+            <a
+                href="https://instagram.com/xamwell.official"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block bg-xam-lime text-xam-dark px-10 py-5 rounded-full font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-[0.97] transition-transform ease-out"
+            >
+                Seguir a @xamwell.official
+            </a>
         </div>
       </section>
     </div>

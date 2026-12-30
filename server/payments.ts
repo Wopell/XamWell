@@ -105,7 +105,7 @@ export async function confirmPayment(payload: unknown, config: ConfirmConfig): P
 
   try {
     const buyer = await config.backend.verifyBuyer(config.idToken);
-    if (!buyer) return { status: 401, body: { code: 'auth_required', error: 'Ingresa a tu cuenta para ver el pedido.' } };
+    if (!buyer) return { status: 401, body: { code: 'auth_required', error: 'Ingresá a tu cuenta para ver el pedido.' } };
 
     const { db } = config.backend;
     let order = isOrderId(orderId) ? await getOrder(db, orderId) : null;

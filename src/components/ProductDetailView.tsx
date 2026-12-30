@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, ShoppingCart, Star, CheckCircle2, ThumbsUp, ShieldCheck, Truck, Clock, RefreshCw, MessageSquare } from 'lucide-react';
+import { ArrowLeft, ShoppingCart, Star, CheckCircle2, ThumbsUp, ShieldCheck, Truck, Clock, MapPin, MessageSquare } from 'lucide-react';
 import { Product } from '../types';
 import { PRODUCTS } from '../data/products';
 import { dbService, UserProfile, DbReview } from '../lib/dbService';
@@ -69,7 +69,7 @@ export function ProductDetailView({
 
   // Star Rating calculations
   const ratingStats = useMemo(() => {
-    if (reviews.length === 0) return { avg: 5, count: 0, breakdown: [0, 0, 0, 0, 0] };
+    if (reviews.length === 0) return { avg: 0, count: 0, breakdown: [0, 0, 0, 0, 0] };
     const sum = reviews.reduce((acc, r) => acc + r.rating, 0);
     const avg = parseFloat((sum / reviews.length).toFixed(1));
     const breakdown = [0, 0, 0, 0, 0]; // 5, 4, 3, 2, 1 stars
@@ -207,8 +207,8 @@ export function ProductDetailView({
                 <span className="text-4xl md:text-5xl font-sans font-black text-xam-teal tracking-tighter">
                   {formatPrice(product.price)}
                 </span>
-                <span className="text-xs font-bold text-green-600 bg-green-50 px-3 py-1 rounded-md uppercase tracking-wider">
-                  ¡En Stock!
+                <span className="text-xs font-bold whitespace-nowrap text-green-600 bg-green-50 px-3 py-1 rounded-md uppercase tracking-wider">
+                  A pedido
                 </span>
               </div>
             </div>
@@ -229,7 +229,7 @@ export function ProductDetailView({
                 </div>
                 <div>
                   <p className="text-[8px] font-black uppercase opacity-40">Impresión</p>
-                  <p className="text-[10px] font-black uppercase tracking-wider">Bajo Demanda</p>
+                  <p className="text-[10px] font-black uppercase tracking-wider">Cuando lo pedís</p>
                 </div>
               </div>
 
@@ -248,18 +248,18 @@ export function ProductDetailView({
                   <ShieldCheck size={16} />
                 </div>
                 <div>
-                  <p className="text-[8px] font-black uppercase opacity-40">Polímero</p>
-                  <p className="text-[10px] font-black uppercase tracking-wider">Eco PLA Sostenible</p>
+                  <p className="text-[8px] font-black uppercase opacity-40">Material</p>
+                  <p className="text-[10px] font-black uppercase tracking-wider">PLA</p>
                 </div>
               </div>
 
               <div className="p-4 bg-white rounded-3xl flex items-center gap-3 shadow-sm border border-xam-teal/5">
                 <div className="p-2.5 bg-xam-cream text-xam-teal rounded-xl">
-                  <RefreshCw size={16} />
+                  <MapPin size={16} />
                 </div>
                 <div>
-                  <p className="text-[8px] font-black uppercase opacity-40">Garantía</p>
-                  <p className="text-[10px] font-black uppercase tracking-wider">100% Calidad</p>
+                  <p className="text-[8px] font-black uppercase opacity-40">Hecho en</p>
+                  <p className="text-[10px] font-black uppercase tracking-wider">Argentina</p>
                 </div>
               </div>
             </div>
@@ -270,12 +270,12 @@ export function ProductDetailView({
                 onClick={() => addToCart(product)}
                 className="w-full bg-xam-teal text-white py-6 rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark hover:-translate-y-1 transition-[background-color,transform,translate,scale,rotate] duration-200 ease-out active:scale-[0.97] flex items-center justify-center gap-3 shadow-xl"
               >
-                Añadir al carrito <ShoppingCart size={16} />
+                Agregar al carrito <ShoppingCart size={16} />
               </button>
               
               <div className="flex justify-center items-center gap-2 text-[9px] font-black uppercase tracking-widest opacity-40">
                 <ShieldCheck size={14} />
-                Compra Protegida • Garantía de Satisfacción
+                Pagás con Mercado Pago
               </div>
             </div>
 
@@ -288,8 +288,8 @@ export function ProductDetailView({
         <div className="max-w-7xl mx-auto px-6 md:px-12">
           
           <div className="space-y-4 mb-16">
-            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-xam-teal uppercase">Opiniones de compradores</h2>
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Reseñas reales persistentes del laboratorio xamwell</p>
+            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-xam-teal uppercase">Opiniones</h2>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Las verificadas son de gente que lo compró</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
@@ -297,14 +297,14 @@ export function ProductDetailView({
             {/* Rating Summary */}
             <div className="lg:col-span-4 p-8 bg-xam-cream/50 rounded-[2.5rem] border border-xam-teal/5 space-y-6">
               <div className="flex items-center gap-6">
-                <span className="text-6xl md:text-7xl font-sans font-black text-xam-teal leading-none">{ratingStats.avg}</span>
+                <span className="text-6xl md:text-7xl font-sans font-black text-xam-teal leading-none">{ratingStats.count > 0 ? ratingStats.avg : '–'}</span>
                 <div>
                   <div className="flex text-xam-yellow gap-1">
                     {[...Array(5)].map((_, i) => (
                       <Star key={i} size={18} className={`fill-current ${i < Math.round(ratingStats.avg) ? 'text-xam-yellow' : 'text-xam-teal/10'}`} />
                     ))}
                   </div>
-                  <p className="text-[10px] font-black uppercase tracking-wider text-xam-teal/60 mt-1">Promedio en {ratingStats.count} opiniones</p>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-xam-teal/60 mt-1">{ratingStats.count > 0 ? `Promedio en ${ratingStats.count} ${ratingStats.count === 1 ? 'opinión' : 'opiniones'}` : 'Sin opiniones todavía'}</p>
                 </div>
               </div>
 
@@ -367,7 +367,7 @@ export function ProductDetailView({
                     <textarea 
                       required
                       rows={3}
-                      placeholder="Escribe tu opinión sobre la calidad del material, el nivel de detalle y terminación..."
+                      placeholder="¿Cómo salió? ¿Qué te gustó? Si algo no, también contalo."
                       value={newReview.comment}
                       onChange={(e) => setNewReview(prev => ({ ...prev, comment: e.target.value }))}
                       className="w-full px-6 py-4 bg-white border border-xam-teal/10 focus:border-xam-teal rounded-[2rem] text-xs font-bold outline-none resize-none transition-colors"
@@ -387,7 +387,7 @@ export function ProductDetailView({
                           animate={{ opacity: 1, scale: 1 }}
                           className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-green-600 bg-green-50 px-4 py-2 rounded-full"
                         >
-                          <CheckCircle2 size={14} /> ¡Opinión publicada con éxito!
+                          <CheckCircle2 size={14} /> Opinión publicada. Gracias.
                         </motion.div>
                       )}
                     </div>
@@ -395,8 +395,8 @@ export function ProductDetailView({
                 ) : (
                   <div className="p-6 bg-white rounded-3xl border border-xam-teal/5 flex flex-col md:flex-row md:items-center md:justify-between gap-6 shadow-sm">
                     <div className="space-y-1">
-                      <p className="text-sm font-black text-xam-dark uppercase tracking-tight">Debes iniciar sesión para opinar</p>
-                      <p className="text-[10px] font-bold opacity-60">Para garantizar comentarios reales de clientes reales, es necesario ingresar con tu cuenta.</p>
+                      <p className="text-sm font-black text-xam-dark uppercase tracking-tight">Iniciá sesión para opinar</p>
+                      <p className="text-[10px] font-bold opacity-60">Así sabemos que del otro lado hay una persona.</p>
                     </div>
                     <button 
                       onClick={onOpenAuthModal}
@@ -413,8 +413,8 @@ export function ProductDetailView({
                 {reviews.length === 0 ? (
                   <div className="p-12 text-center bg-xam-cream/10 rounded-3xl border border-dashed border-xam-teal/5 flex flex-col items-center justify-center space-y-3">
                     <MessageSquare className="text-xam-teal/20" size={32} />
-                    <p className="text-xs font-bold opacity-50 uppercase tracking-widest">Aún no hay opiniones para este producto.</p>
-                    <p className="text-[10px] font-bold opacity-40">¡Sé el primero en dejar tu reseña oficial!</p>
+                    <p className="text-xs font-bold opacity-50 uppercase tracking-widest">Todavía no opinó nadie.</p>
+                    <p className="text-[10px] font-bold opacity-40">Alguien tiene que empezar.</p>
                   </div>
                 ) : (
                   reviews.map((r) => (
@@ -458,7 +458,7 @@ export function ProductDetailView({
       {recommendations.length > 0 && (
         <section className="bg-xam-cream py-24 border-b grid-line">
           <div className="max-w-7xl mx-auto px-6 md:px-12">
-            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-xam-teal uppercase mb-12">Productos recomendados</h2>
+            <h2 className="text-3xl md:text-5xl font-black tracking-tighter text-xam-teal uppercase mb-12">Ya que estás</h2>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
               {recommendations.map(p => (

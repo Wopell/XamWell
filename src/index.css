@@ -70,7 +70,7 @@
 }
 
 /* Product card: the name button stretches over the whole card (one tab stop,
-   one link); "Añadir" sits above it on its own layer. */
+   one link); "Agregar" sits above it on its own layer. */
 .product-card .card-open::after {
   content: "";
   position: absolute;

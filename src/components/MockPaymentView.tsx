@@ -84,7 +84,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
             </button>
 
             <div>
-              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-xam-lime">Laboratorio Xamwell</span>
+              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-xam-lime">XamWell</span>
               <h2 className="text-2xl font-black uppercase tracking-tight text-white mt-1">Resumen de Compra</h2>
             </div>
 
@@ -118,7 +118,7 @@ export function MockPaymentView({ cart, total, formatPrice, onCancel }: MockPaym
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-black uppercase tracking-tight text-xam-dark">Método de Pago</h3>
-              <p className="text-[10px] font-bold opacity-50">Elige cómo deseas completar tu compra simulada</p>
+              <p className="text-[10px] font-bold opacity-50">Elegí cómo querés completar tu compra simulada</p>
             </div>
 
             {/* Selector Grid */}

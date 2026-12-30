@@ -7,8 +7,8 @@ interface LoadingScreenProps {
 }
 
 const words = [
-  "Inspirar",
-  "Fabricar",
+  "Brrrrrr",
+  "Clac clac",
   "XamWell"
 ];
 
@@ -103,7 +103,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
       {/* Bottom Metrics */}
       <div className="absolute bottom-12 left-8 right-8 md:left-12 md:right-12 flex justify-between items-end border-t border-xam-teal/5 pt-12">
         <div className="space-y-4">
-          <p className="label-caps tracking-[0.3em] text-xam-muted">Lab System 0.1</p>
+          <p className="label-caps tracking-[0.3em] text-xam-muted">Calentando la máquina</p>
           <div className="flex gap-2">
             {[0, 1, 2, 3, 4, 5].map(i => (
               <motion.div 
@@ -125,7 +125,7 @@ export function LoadingScreen({ onComplete }: LoadingScreenProps) {
         </div>
         
         <div className="text-right">
-          <p className="label-caps tracking-[0.3em] text-xam-muted mb-2">Syncing Resources</p>
+          <p className="label-caps tracking-[0.3em] text-xam-muted mb-2">Imprimiendo</p>
           <span className="text-5xl md:text-8xl font-display text-xam-teal/10 italic leading-none block">
             {Math.round(progress).toString().padStart(3, '0')}%
           </span>

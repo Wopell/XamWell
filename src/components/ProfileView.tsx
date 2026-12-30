@@ -117,7 +117,7 @@ export function ProfileView({ currentUser, orders, onLogout, onManageOrders, onS
               {!orders || orders.length === 0 ? (
                 <div className="bg-white rounded-[2.5rem] border border-xam-teal/5 shadow-sm p-12 text-center space-y-4 grain">
                   <div className="text-6xl opacity-30">📦</div>
-                  <p className="text-sm font-black uppercase tracking-widest opacity-40">Aún no has realizado ninguna compra.</p>
+                  <p className="text-sm font-black uppercase tracking-widest opacity-40">Todavía no compraste nada.</p>
                   <button 
                     onClick={onBack}
                     className="px-6 py-3 bg-xam-teal text-white rounded-full text-xs font-black uppercase tracking-widest hover:bg-xam-dark transition-colors shadow"

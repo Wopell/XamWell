@@ -74,7 +74,7 @@ export function CustomDesignView() {
               transition={{ duration: 0.45, ease: EASE_OUT }}
               className="inline-block px-4 py-1.5 bg-xam-teal text-xam-cream text-[10px] md:text-xs font-black uppercase tracking-[0.2em] rounded-full"
             >
-              Servicio de Impresión 3D
+              Pedidos personalizados
             </motion.div>
             <motion.h1 
               initial={{ opacity: 0, y: 20 }}
@@ -91,7 +91,7 @@ export function CustomDesignView() {
               transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.12 }}
               className="text-lg md:text-2xl font-bold opacity-70 max-w-2xl leading-relaxed"
             >
-              ¿Tienes un archivo STL o un proyecto en mente? Lo hacemos realidad con tecnología FDM de última generación y acabados profesionales.
+              ¿Tenés un archivo STL o una idea que nadie pidió? La imprimimos igual.
             </motion.p>
           </div>
         </div>
@@ -103,9 +103,9 @@ export function CustomDesignView() {
           {/* Left Side: Info & Socials */}
           <div className="space-y-16">
             <div className="space-y-8">
-              <h2 className="text-4xl font-black tracking-tighter uppercase text-xam-teal">Conectemos</h2>
+              <h2 className="text-4xl font-black tracking-tighter uppercase text-xam-teal">Hablemos</h2>
               <p className="font-bold opacity-60 leading-relaxed">
-                Estamos en Buenos Aires, Argentina, pero enviamos nuestras creaciones a todo el país. Elige tu canal preferido para consultarnos sobre tu próximo proyecto.
+                Estamos en Argentina y mandamos a todo el país. Escribinos por donde te quede más cómodo.
               </p>
             </div>
 
@@ -151,9 +151,9 @@ export function CustomDesignView() {
               <div className="absolute top-0 right-0 w-40 h-40 bg-xam-lime/20 rounded-full blur-[60px] -mr-20 -mt-20 group-hover:scale-150 transition-transform duration-1000" />
               <div className="relative z-10 space-y-4">
                 <FileText className="text-xam-lime" size={32} />
-                <h3 className="text-2xl font-black tracking-tighter uppercase leading-tight">Presupuestos Rápidos</h3>
+                <h3 className="text-2xl font-black tracking-tighter uppercase leading-tight">¿Cuánto sale?</h3>
                 <p className="text-sm font-medium opacity-60 leading-relaxed">
-                  Para una cotización precisa, envíanos el archivo <b>.STL</b> o <b>.OBJ</b> junto con las medidas deseadas y el tipo de material (PLA, PETG, TPU). Respondemos en menos de 24hs.
+                  Mandanos el archivo <b>.STL</b> o <b>.OBJ</b>, la medida que querés y el material (PLA, PETG o TPU). Si no sabés cuál, lo elegimos juntos. Respondemos en menos de 24 hs.
                 </p>
               </div>
             </div>
@@ -161,7 +161,7 @@ export function CustomDesignView() {
 
           {/* Right Side: Form & Dropzone */}
           <div className="bg-white p-8 md:p-12 rounded-[4rem] shadow-2xl relative overflow-hidden border border-xam-teal/5">
-            <h3 className="text-3xl font-black tracking-tighter uppercase text-xam-teal mb-10">Cuéntanos tu idea</h3>
+            <h3 className="text-3xl font-black tracking-tighter uppercase text-xam-teal mb-10">Contanos tu idea</h3>
             
             <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
               <input type="hidden" name="_subject" value={`Nuevo pedido de Diseño a Medida - ${formData.name}`} />
@@ -208,7 +208,7 @@ export function CustomDesignView() {
                     required
                     rows={4}
                     name="message"
-                    placeholder="Cuéntanos los detalles de tu proyecto..."
+                    placeholder="Qué es, de qué tamaño y para cuándo. Cuanto más raro, mejor."
                     value={formData.message}
                     onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
                     className="w-full pl-14 pr-8 py-6 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-[2.5rem] text-sm font-bold transition-colors outline-none resize-none placeholder:opacity-20"
@@ -266,7 +266,7 @@ export function CustomDesignView() {
                           {formData.modelLink ? 'Link Cargado' : 'Subir Archivo'}
                         </p>
                         <p className="text-[10px] font-bold opacity-30 uppercase tracking-widest">
-                          {formData.modelLink || 'Arrastra el archivo o pega el link aquí'}
+                          {formData.modelLink || 'Arrastrá el archivo o el link hasta acá'}
                         </p>
                       </div>
                     </div>
@@ -320,13 +320,13 @@ export function CustomDesignView() {
                   animate={{ opacity: 1, y: 0 }}
                   className="text-[10px] font-bold text-red-500 text-center uppercase tracking-widest bg-red-50 py-3 px-6 rounded-2xl"
                 >
-                  {localError || "Hubo un error al enviar el mensaje. Por favor intenta de nuevo."}
+                  {localError || "No pudimos enviar el mensaje. Probá de nuevo."}
                 </motion.p>
               )}
             </form>
 
             <p className="mt-8 text-[10px] font-bold opacity-30 text-center uppercase tracking-widest">
-              Xamwell Lab • Buenos Aires, ARG
+              XamWell • Argentina
             </p>
           </div>
         </div>

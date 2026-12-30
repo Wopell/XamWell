@@ -55,19 +55,19 @@ const COPY: Record<Exclude<Screen, 'checking'>, { title: string; text: string }>
   },
   created: {
     title: 'Todavía no vemos tu pago',
-    text: 'Si acabas de pagar, puede tardar unos minutos: el pedido va a aparecer solo en tu perfil. Si no llegaste a pagar, tu carrito sigue guardado.',
+    text: 'Si acabás de pagar, puede tardar unos minutos: el pedido va a aparecer solo en tu perfil. Si no llegaste a pagar, tu carrito sigue guardado.',
   },
   'signed-out': {
-    title: 'Ingresa para ver tu pedido',
-    text: 'Necesitamos saber que eres tú para mostrarte el estado de la compra.',
+    title: 'Ingresá para ver tu pedido',
+    text: 'Necesitamos saber que sos vos para mostrarte el estado de la compra.',
   },
   'not-found': {
     title: 'No encontramos ese pedido',
-    text: 'Puede que hayas comprado con otra cuenta. Si ya pagaste, revisa el comprobante de Mercado Pago y escríbenos.',
+    text: 'Puede que hayas comprado con otra cuenta. Si ya pagaste, revisá el comprobante de Mercado Pago y escribinos.',
   },
   error: {
     title: 'No pudimos consultar tu pedido',
-    text: 'Es un problema nuestro, no de tu pago. Prueba de nuevo en unos segundos.',
+    text: 'Es un problema nuestro, no de tu pago. Probá de nuevo en unos segundos.',
   },
 };
 

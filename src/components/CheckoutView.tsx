@@ -157,7 +157,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
             </button>
 
             <div>
-              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-xam-lime">Laboratorio Xamwell</span>
+              <span className="text-[9px] font-black uppercase tracking-[0.2em] text-xam-lime">XamWell</span>
               <h2 className="text-3xl font-black uppercase tracking-tight text-white mt-1">Tu Compra</h2>
             </div>
 
@@ -205,7 +205,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
 
               <div className="space-y-3.5 text-xs text-xam-dark font-medium leading-relaxed">
                 <p>
-                  Para procesar cobros en tu tienda con tarjetas reales (Visa, MasterCard, etc.), debes ingresar tu credencial de Mercado Pago:
+                  Para procesar cobros en tu tienda con tarjetas reales (Visa, MasterCard, etc.), tenés que ingresar tu credencial de Mercado Pago:
                 </p>
 
                 <div className="p-4 bg-gray-50 rounded-2xl border border-xam-teal/5 shadow-sm space-y-2">

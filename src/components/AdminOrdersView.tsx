@@ -208,12 +208,12 @@ export default function AdminOrdersView({ currentUser, authReady, onLogin, onAut
       </div>
 
       {needsLogin ? (
-        <Notice title="Ingresa con la cuenta de la tienda">
+        <Notice title="Ingresá con la cuenta de la tienda">
           <button type="button" onClick={onLogin} className={PRIMARY}>Ingresar</button>
         </Notice>
       ) : problem?.code === 'forbidden' ? (
         <Notice title={problem.error}>
-          <p className="text-sm font-medium text-xam-muted">Si la tienda es tuya, agrega este identificador a ADMIN_UIDS en la configuración del servidor:</p>
+          <p className="text-sm font-medium text-xam-muted">Si la tienda es tuya, agregá este identificador a ADMIN_UIDS en la configuración del servidor:</p>
           <p className="font-bold text-xam-dark break-all select-all">{uid}</p>
           <CopyButton text={uid ?? ''} label="Copiar identificador" />
         </Notice>
@@ -247,9 +247,9 @@ export default function AdminOrdersView({ currentUser, authReady, onLogin, onAut
               <Loader2 size={20} aria-hidden="true" className="animate-spin" /> Cargando pedidos
             </p>
           ) : orders.length === 0 ? (
-            <Notice title={tab === 'todo' ? 'No tienes pedidos por entregar' : 'Todavía no hay pedidos'}>
+            <Notice title={tab === 'todo' ? 'No tenés pedidos por entregar' : 'Todavía no hay pedidos'}>
               <p className="text-sm font-medium text-xam-muted">
-                {tab === 'todo' ? 'Los pedidos aparecen aquí apenas se aprueba el pago.' : 'Aquí verás todos los pedidos con un pago hecho o en curso.'}
+                {tab === 'todo' ? 'Los pedidos aparecen acá apenas se aprueba el pago.' : 'Acá vas a ver todos los pedidos con un pago hecho o en curso.'}
               </p>
             </Notice>
           ) : (

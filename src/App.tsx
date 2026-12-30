@@ -139,7 +139,7 @@ function ProductImage({ src, alt, emoji, className = '', eager = false }: { src?
 
 /**
  * Tarjeta de producto. Toda la tarjeta abre el detalle (el nombre es el botón y su
- * ::after cubre la tarjeta). "Añadir" vive sobre la foto: con mouse es la barra amarilla
+ * ::after cubre la tarjeta). "Agregar" vive sobre la foto: con mouse es la barra amarilla
  * que sube al pasar el cursor o al llegar con el teclado; en pantallas táctiles es un
  * botón redondo siempre visible.
  */
@@ -166,7 +166,7 @@ function ProductCard({
         dark ? 'surface-dark bg-xam-dark text-xam-cream' : 'bg-white text-xam-dark'
       } ${compact ? 'rounded-[1.75rem] p-2.5 md:p-3' : 'rounded-[1.75rem] md:rounded-[2.5rem] p-2.5 md:p-4'}`}
     >
-      {/* El texto va primero en el DOM (lectura y Tab: nombre → Añadir); la foto se muestra arriba con order-first. */}
+      {/* El texto va primero en el DOM (lectura y Tab: nombre → Agregar); la foto se muestra arriba con order-first. */}
       <div className="px-1 pt-3 pb-1.5 md:pb-2 text-center">
         {!compact && (
           <p className={`label-caps mb-1.5 ${dark ? 'text-xam-mist' : 'text-xam-muted'}`}>{product.category}</p>
@@ -191,11 +191,11 @@ function ProductCard({
         <button
           type="button"
           onClick={onAdd}
-          aria-label={`Añadir ${product.name} al carrito`}
+          aria-label={`Agregar ${product.name} al carrito`}
           className="absolute z-20 right-2 bottom-2 h-11 w-11 rounded-full flex items-center justify-center gap-2 bg-xam-yellow text-xam-dark shadow-[0_6px_14px_-6px_rgba(9,38,41,0.5)] active:brightness-95 focus-visible:outline-offset-[-5px] focus-visible:[outline-color:var(--color-xam-dark)] transition-transform duration-200 ease-out motion-reduce:transition-none can-hover:inset-x-0 can-hover:bottom-0 can-hover:w-auto can-hover:h-12 can-hover:rounded-none can-hover:shadow-none can-hover:translate-y-full can-hover:group-hover:translate-y-0 can-hover:group-focus-within:translate-y-0"
         >
           <ShoppingCart size={16} aria-hidden="true" />
-          <span className="hidden can-hover:inline label-caps">Añadir</span>
+          <span className="hidden can-hover:inline label-caps">Agregar</span>
         </button>
       </div>
     </article>
@@ -565,10 +565,10 @@ export default function App() {
                   className="relative z-10 max-w-2xl"
                 >
                   <h1 className="font-black uppercase text-xam-teal leading-[0.92] tracking-[-0.02em] text-[clamp(3.25rem,8vw,6rem)]">
-                    Crea sin<br />límites
+                    No hace<br />falta
                   </h1>
                   <p className="font-serif text-xam-dark text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.05] mt-4 md:mt-6">
-                    Al alcance de tus manos
+                    Pero miralo.
                   </p>
                   <p className="mt-6 md:mt-8 max-w-[33rem] text-base md:text-lg leading-relaxed font-medium text-xam-dark">
                     Llaveros y figuras impresos en 3D, a pedido y en Argentina. Plástico con forma de cosas que vas a querer tener.
@@ -601,13 +601,13 @@ export default function App() {
                     ))}
                   </div>
                   <div className="space-y-1">
-                    <p className="label-caps text-xam-dark">Únete a +2,400 coleccionistas</p>
+                    <p className="label-caps text-xam-dark">{PRODUCTS.length} piezas y seguimos imprimiendo</p>
                     <button
                       type="button"
                       onClick={() => goTo('archive')}
                       className="text-xs font-bold text-xam-muted underline underline-offset-4 hover:text-xam-teal transition-colors"
                     >
-                      Ver el archivo de la comunidad
+                      Elegí otro y lo imprimimos
                     </button>
                   </div>
                 </div>
@@ -637,7 +637,7 @@ export default function App() {
                 </div>
 
                 <div className="surface-dark min-h-16 border-t grid-line flex flex-col sm:flex-row sm:items-center justify-center sm:justify-between gap-1 sm:gap-4 px-6 md:px-8 py-4 bg-xam-dark text-xam-cream shrink-0">
-                  <p className="label-caps text-xam-mist">Fibra PLA sostenible</p>
+                  <p className="label-caps text-xam-mist">Impreso en PLA, a pedido</p>
                   <p className="label-caps">
                     Desde <span className="text-xam-lime tabular-nums">{formatPrice(MIN_PRICE)}</span>
                   </p>
@@ -657,7 +657,7 @@ export default function App() {
                       Selección de temporada
                     </p>
                     <p className="mt-5 max-w-md text-base font-medium leading-relaxed text-xam-muted">
-                      Cada pieza se imprime bajo demanda usando polímeros reciclados.
+                      Se imprime cuando lo pedís. La máquina hace brrrrr, nosotros clac clac, y es tuyo.
                     </p>
                   </div>
 
@@ -732,6 +732,7 @@ export default function App() {
               addToCart={addToCart}
               formatPrice={formatPrice}
               onSelectProduct={(p) => setSelectedProduct(p)}
+              onRequestQuote={() => goTo('custom')}
             />
           </div>
         ) : currentView === 'login' ? (
@@ -900,8 +901,7 @@ export default function App() {
             <nav aria-labelledby="footer-empresa" className="space-y-5">
               <h2 id="footer-empresa" className="label-caps text-xam-mist">Empresa</h2>
               <ul className="space-y-1 text-sm font-bold">
-                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Nuestra Historia</button></li>
-                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Sostenibilidad</button></li>
+                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Cómo lo hacemos</button></li>
                 <li><button type="button" onClick={() => goTo('custom')} className="py-2 hover:text-xam-lime transition-colors">Contacto</button></li>
               </ul>
             </nav>
@@ -909,8 +909,8 @@ export default function App() {
               <h2 id="footer-soporte" className="label-caps text-xam-mist">Soporte</h2>
               <ul className="space-y-1 text-sm font-bold">
                 <li><button type="button" onClick={goToOrders} className="py-2 hover:text-xam-lime transition-colors">Seguimiento</button></li>
-                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Garantía</button></li>
-                <li><button type="button" onClick={() => goTo('process')} className="py-2 hover:text-xam-lime transition-colors">Instrucciones</button></li>
+                <li><a href={whatsappUrl('Hola! Tengo una consulta sobre la garantía de mi pedido.')} target="_blank" rel="noreferrer" className="inline-block py-2 hover:text-xam-lime transition-colors">Garantía</a></li>
+                <li><a href={whatsappUrl('Hola! Necesito ayuda para armar o cuidar mi pieza.')} target="_blank" rel="noreferrer" className="inline-block py-2 hover:text-xam-lime transition-colors">Ayuda con tu pieza</a></li>
               </ul>
             </nav>
           </div>
@@ -918,10 +918,10 @@ export default function App() {
 
         <div className="max-w-7xl mx-auto mt-16 md:mt-24 pt-10 border-t border-xam-cream/10 flex flex-col md:flex-row justify-between items-center gap-6 text-center">
           <p className="text-xs font-bold text-xam-mist">
-            © XamWell Lab. Todos los derechos reservados.
+            © XamWell. Todos los derechos reservados.
           </p>
           <p className="label-caps tracking-[0.3em] bg-xam-teal/40 px-6 py-2.5 rounded-full text-xam-lime">
-            Precisión sobre cantidad
+            De nada, sociedad
           </p>
         </div>
       </footer>
@@ -1025,7 +1025,7 @@ export default function App() {
                     <div className="h-16 w-16 rounded-full bg-xam-teal/10 text-xam-teal flex items-center justify-center">
                       <ShoppingCart size={26} aria-hidden="true" />
                     </div>
-                    <p className="text-base font-bold text-xam-dark">Tu carrito está vacío.</p>
+                    <p className="text-base font-bold text-xam-dark">Tu carrito está vacío. Por ahora.</p>
                     <button
                       type="button"
                       onClick={() => {

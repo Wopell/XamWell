@@ -42,13 +42,13 @@ export function validateDelivery(input: unknown): { delivery: Delivery; errors: 
   const delivery: Delivery = { ...EMPTY_DELIVERY, method: raw.method === 'pickup' ? 'pickup' : 'shipping' };
   const errors: DeliveryErrors = {};
 
-  if (raw.method !== 'pickup' && raw.method !== 'shipping') errors.method = 'Elige cómo quieres recibirlo.';
+  if (raw.method !== 'pickup' && raw.method !== 'shipping') errors.method = 'Elegí cómo querés recibirlo.';
 
   for (const field of Object.keys(MAX_LENGTH) as (keyof typeof MAX_LENGTH)[]) {
     if (delivery.method === 'pickup' && (ADDRESS_FIELDS as readonly string[]).includes(field)) continue;
     const value = raw[field];
     delivery[field] = typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
-    if (delivery[field].length > MAX_LENGTH[field]) errors[field] = `Usa hasta ${MAX_LENGTH[field]} caracteres.`;
+    if (delivery[field].length > MAX_LENGTH[field]) errors[field] = `Usá hasta ${MAX_LENGTH[field]} caracteres.`;
   }
   delivery.postalCode = delivery.postalCode.toUpperCase();
 
@@ -56,18 +56,18 @@ export function validateDelivery(input: unknown): { delivery: Delivery; errors: 
     if (!isValid) errors[field] ??= message;
   };
 
-  require('name', delivery.name.length >= 3, 'Escribe tu nombre y apellido.');
+  require('name', delivery.name.length >= 3, 'Escribí tu nombre y apellido.');
   const digits = delivery.phone.replace(/\D/g, '');
   require(
     'phone',
     /^[\d\s()+.-]+$/.test(delivery.phone) && digits.length >= 10 && digits.length <= 13,
-    'Escribe el número con código de área, por ejemplo 11 2345 6789.',
+    'Escribí el número con código de área, por ejemplo 11 2345 6789.',
   );
 
   if (delivery.method === 'shipping') {
-    require('street', delivery.street.length >= 4, 'Escribe la calle y la altura.');
-    require('city', delivery.city.length >= 2, 'Escribe tu localidad o barrio.');
-    require('province', PROVINCES.includes(delivery.province), 'Elige tu provincia.');
+    require('street', delivery.street.length >= 4, 'Escribí la calle y la altura.');
+    require('city', delivery.city.length >= 2, 'Escribí tu localidad o barrio.');
+    require('province', PROVINCES.includes(delivery.province), 'Elegí tu provincia.');
     require('postalCode', /^(\d{4}|[A-Z]\d{4}[A-Z]{3})$/.test(delivery.postalCode), 'Son 4 números, por ejemplo 1425.');
   }
 

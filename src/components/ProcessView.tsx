@@ -6,40 +6,40 @@ import { whatsappUrl } from '../data/contact';
 export function ProcessView() {
   const steps = [
     {
-      title: "01. Traduciendo el Archivo",
-      description: "Importamos tu modelo 3D en nuestro software de laminado. Ajustamos relleno (infill), paredes y soportes inteligentes para que tu pieza sea liviana, ultra resistente y no colapse en el intento.",
+      title: "01. Cortamos el modelo",
+      description: "Abrimos el archivo 3D y lo cortamos en capas finitas. Acá decidimos qué va relleno, qué va hueco y dónde va a necesitar ayuda para no caerse.",
       icon: <Settings size={32} />,
-      tech: "Slicing Wizardry"
+      tech: "Laminado"
     },
     {
-      title: "02. Alquimia de Materiales",
-      description: "Cargamos filamentos de primera calidad en nuestros sistemas multimaterial. Combinamos colores y texturas con más precisión que un barista preparando un café de especialidad.",
+      title: "02. Elegimos el plástico",
+      description: "Cargamos los rollos y los colores. Es como elegir gustos de helado, pero este no se derrite. Bueno, sí, pero más adelante.",
       icon: <Layers size={32} />,
-      tech: "Multimaterial System"
+      tech: "Multimaterial"
     },
     {
-      title: "03. Calibración Casi Mística",
-      description: "Nuestras máquinas miden la base de impresión con precisión micrónica antes de empezar. Un milímetro de error aquí y terminamos creando espagueti de plástico (y la verdad, no somos fanáticos del espagueti).",
+      title: "03. Nivelamos la cama",
+      description: "La máquina mide la base antes de empezar. Si le erra por un milímetro, sale espagueti de plástico. No somos fanáticos del espagueti.",
       icon: <Gauge size={32} />,
-      tech: "Auto-Bed Leveling"
+      tech: "Autonivelado"
     },
     {
-      title: "04. La Magia de la Extrusión",
-      description: "Derretimos el plástico a más de 200°C y lo depositamos capa por capa a velocidades endiabladas. Es profundamente hipnótico de mirar, pero te prometemos que el producto final es todavía mejor.",
+      title: "04. Brrrrrr",
+      description: "Derretimos el plástico a más de 200 °C y lo apoyamos capa por capa. Es hipnótico. Perdimos tardes enteras mirando.",
       icon: <Zap size={32} />,
-      tech: "High-Speed Printing"
+      tech: "Extrusión"
     },
     {
-      title: "05. Soplo Helado & Térmica",
-      description: "Ventiladores de alto flujo solidifican el material derretido al instante, permitiendo voladizos y geometrías desafiantes de la gravedad antes de que la física se dé cuenta.",
+      title: "05. Lo enfriamos",
+      description: "Unos ventiladores endurecen el plástico al instante, antes de que la gravedad se dé cuenta.",
       icon: <Wind size={32} />,
-      tech: "Thermal Management"
+      tech: "Ventilación"
     },
     {
-      title: "06. Inspección & Cariño Final",
-      description: "Despegamos la pieza de la cama, retiramos los soportes con paciencia zen, pulimos cualquier imperfección y le damos el visto bueno antes de empaquetarla con amor.",
+      title: "06. Clac clac",
+      description: "Despegamos la pieza, le sacamos los soportes, la armamos y la miramos de todos lados. Si nos dan ganas de quedárnosla, está lista.",
       icon: <CheckCircle2 size={32} />,
-      tech: "Hand-Finished QC"
+      tech: "A mano"
     }
   ];
 
@@ -57,7 +57,7 @@ export function ProcessView() {
               transition={{ duration: 0.45, ease: EASE_OUT }}
               className="inline-block px-4 py-1.5 bg-xam-lime text-xam-dark text-[10px] md:text-xs font-black uppercase tracking-[0.2em] rounded-full"
             >
-              Laboratorio de Impresión 3D
+              Cómo lo hacemos
             </motion.div>
             <motion.h1 
               initial={{ opacity: 0, y: 20 }}
@@ -69,7 +69,7 @@ export function ProcessView() {
               <span className="text-xam-lime">PROCESO</span>
             </motion.h1>
             <p className="text-lg md:text-2xl font-bold opacity-60 max-w-2xl leading-relaxed">
-              Eficiencia industrial, precisión de cirujano y cero magia negra. Así es como convertimos un montón de unos y ceros en objetos reales que podés tocar <span className="text-white">(y presumir con orgullo)</span>.
+              La máquina hace brrrrr, nosotros hacemos clac clac y nace algo que podés tocar <span className="text-white">(y mostrar en la mesa)</span>.
             </p>
           </div>
         </div>
@@ -100,7 +100,7 @@ export function ProcessView() {
                     <div className="w-16 h-16 bg-xam-cream text-xam-teal rounded-2xl flex items-center justify-center shadow-inner group-hover:bg-xam-teal group-hover:text-white transition-colors duration-200 ease-[ease]">
                         {step.icon}
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-[0.4em] text-xam-teal/20">Step {idx + 1}</span>
+                    <span className="text-[10px] font-black uppercase tracking-[0.4em] text-xam-teal/20">Paso {idx + 1}</span>
                 </div>
                 
                 <div className="space-y-4">
@@ -114,7 +114,7 @@ export function ProcessView() {
               </div>
 
               <div className="mt-8 pt-8 border-t border-xam-teal/5 flex items-center justify-between">
-                <span className="text-[9px] font-black uppercase tracking-widest text-xam-teal/40">Powered by</span>
+                <span className="text-[9px] font-black uppercase tracking-widest text-xam-teal/40">Se llama</span>
                 <span className="px-3 py-1 bg-xam-cream text-xam-teal text-[8px] font-black uppercase tracking-widest rounded-full">{step.tech}</span>
               </div>
             </motion.div>
@@ -126,8 +126,8 @@ export function ProcessView() {
       <section className="bg-xam-cream py-24 border-t border-b grid-line">
         <div className="max-w-7xl mx-auto px-6 md:px-12 flex flex-col md:flex-row items-center justify-around gap-12">
             <div className="text-center group">
-                <div className="text-5xl font-black text-xam-teal mb-2 group-hover:scale-110 transition-transform">0.02mm</div>
-                <div className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Precisión de Capa</div>
+                <div className="text-5xl font-black text-xam-teal mb-2 group-hover:scale-110 transition-transform">256mm</div>
+                <div className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Tamaño máximo por pieza</div>
             </div>
             <div className="w-px h-12 bg-xam-teal/10 hidden md:block" />
             <div className="text-center group">
@@ -137,7 +137,7 @@ export function ProcessView() {
             <div className="w-px h-12 bg-xam-teal/10 hidden md:block" />
             <div className="text-center group">
                 <div className="text-5xl font-black text-xam-teal mb-2 group-hover:scale-110 transition-transform">Multicolor</div>
-                <div className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Sistemas Multicapa</div>
+                <div className="text-[10px] font-black uppercase tracking-[0.3em] opacity-40">Varios colores por pieza</div>
             </div>
         </div>
       </section>
@@ -150,14 +150,14 @@ export function ProcessView() {
             
             <div className="flex-1 space-y-8 z-10">
                 <h2 className="text-5xl md:text-7xl font-black tracking-tighter uppercase leading-none text-xam-teal">
-                    TECNOLOGÍA <br />
-                    DE ÉLITE
+                    NADA ATADO <br />
+                    CON ALAMBRE
                 </h2>
                 <p className="font-bold opacity-60 leading-relaxed text-lg">
-                    No usamos impresoras atadas con alambre. Contamos con una flota de impresoras 3D de alta velocidad, calibradas al milímetro y equipadas con sensores inteligentes que monitorean cada segundo de impresión para que tus ideas salgan perfectas al primer intento.
+                    Son impresoras rápidas, calibradas y con sensores que miran cada segundo de la impresión. Nosotros también miramos, pero porque nos gusta.
                 </p>
                 <div className="space-y-4">
-                    {['Nivelación automática de alta precisión', 'Compensación activa de vibraciones', 'Sensores de flujo y detección de atascamiento', 'Recuperación ante cortes de energía'].map((feat, i) => (
+                    {['Se nivelan solas', 'Compensan las vibraciones', 'Avisan si se traba el plástico', 'Siguen después de un corte de luz'].map((feat, i) => (
                         <div key={i} className="flex items-center gap-4">
                             <div className="w-6 h-6 bg-xam-lime text-xam-dark rounded-full flex items-center justify-center text-[10px] font-black">
                                 <Box size={12} />
@@ -176,7 +176,7 @@ export function ProcessView() {
                         className="absolute inset-0 w-full h-full object-cover motion-safe:group-hover:scale-105 transition-transform duration-300 ease-out" 
                     />
                     <div className="absolute inset-0 bg-xam-teal/10 mix-blend-overlay group-hover:opacity-0 transition-opacity" />
-                    <div className="relative z-10 text-white font-black text-5xl md:text-6xl tracking-tighter opacity-20">XAMWELL LAB</div>
+                    <div className="relative z-10 text-white font-black text-5xl md:text-6xl tracking-tighter opacity-20">XAMWELL</div>
                 </div>
             </div>
         </div>
@@ -184,14 +184,14 @@ export function ProcessView() {
 
       {/* Footer-ish Message */}
       <section className="py-24 text-center space-y-8">
-        <h3 className="text-3xl font-black tracking-tighter uppercase text-xam-dark/20">Comprometidos con la Calidad</h3>
+        <h3 className="text-3xl font-black tracking-tighter uppercase text-xam-dark/20">¿Te quedó alguna duda?</h3>
         <a 
-          href={whatsappUrl('Hola! Vengo desde la web de XamWell. Me interesa saber más sobre vuestro proceso.')}
+          href={whatsappUrl('Hola! Vengo desde la web de XamWell. Quería saber más sobre cómo imprimen.')}
           target="_blank"
           rel="noreferrer"
           className="inline-block px-12 py-6 bg-xam-teal text-white rounded-full font-black text-xs uppercase tracking-widest hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] duration-200 ease-out hover:scale-105 shadow-xl"
         >
-            ¿Dudas? Consultanos por WhatsApp
+            Preguntanos por WhatsApp
         </a>
       </section>
     </div>

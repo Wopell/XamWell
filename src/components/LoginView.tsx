@@ -23,13 +23,13 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
     setError('');
 
     if (!email || !password) {
-      setError('Por favor, completa todos los campos.');
+      setError('Completá todos los campos.');
       return;
     }
 
     if (!isLogin) {
       if (!name) {
-        setError('Por favor, ingresa tu nombre.');
+        setError('Ingresá tu nombre.');
         return;
       }
       if (password !== confirmPassword) {
@@ -84,12 +84,12 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
         </button>
 
         <div className="text-center mt-6 mb-8 space-y-2">
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-xam-teal/60">Cuenta Xamwell</span>
+          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-xam-teal/60">Cuenta XamWell</span>
           <h2 className="text-3xl font-black uppercase tracking-tighter text-xam-dark">
             {isLogin ? 'Ingresar' : 'Registrarse'}
           </h2>
           <p className="text-xs text-xam-teal/60 font-medium">
-            {isLogin ? 'Accede a tu historial de compras y comentarios' : 'Crea una cuenta en segundos para comprar'}
+            {isLogin ? 'Entrá para ver tus pedidos y opiniones' : 'Creá una cuenta para comprar y seguir tus pedidos'}
           </p>
         </div>
 
@@ -183,11 +183,11 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
             }}
             className="text-[10px] font-black uppercase tracking-widest text-xam-teal hover:underline"
           >
-            {isLogin ? '¿No tienes cuenta? Registrate' : '¿Ya tienes cuenta? Ingresa'}
+            {isLogin ? '¿No tenés cuenta? Registrate' : '¿Ya tenés cuenta? Ingresá'}
           </button>
           
           <div className="flex items-center justify-center gap-1.5 text-[8px] font-bold uppercase tracking-wider text-xam-teal/40">
-            <ShieldCheck size={12} /> Tus datos están 100% protegidos
+            <ShieldCheck size={12} /> Usamos tus datos solo para tu cuenta y tus pedidos
           </div>
         </div>
       </motion.div>
