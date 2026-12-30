@@ -3,15 +3,9 @@ import { motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, Clock, Loader2, LogIn } from 'lucide-react';
 import { dbService, DbOrder, PaymentState, UserProfile } from '../lib/dbService';
 import { EASE_OUT } from '../lib/motion';
+import type { PaymentReturn } from '../lib/navigation';
 import { formatArs } from '../lib/orderDisplay';
 import { DeliverySummary } from './DeliverySummary';
-
-export interface PaymentReturn {
-  /** Lo que dice la URL de vuelta. Solo orienta: el estado real lo da el servidor. */
-  result: string;
-  orderId: string | null;
-  paymentId: string | null;
-}
 
 interface PaymentResultViewProps {
   payment: PaymentReturn;

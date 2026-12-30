@@ -5,6 +5,7 @@ import { Product } from '../types';
 import { PRODUCTS } from '../data/products';
 import { dbService, UserProfile, DbReview } from '../lib/dbService';
 import { EASE_OUT } from '../lib/motion';
+import { linkTo } from '../lib/navigation';
 
 interface ProductDetailViewProps {
   product: Product;
@@ -61,11 +62,6 @@ export function ProductDetailView({
     
     loadReviewsAndBuyerStatus();
   }, [product, currentUser]);
-
-  // Nueva pieza → arrancar arriba, sin desplazamiento animado.
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [product.id]);
 
   // Image list helper
   const imagesList = useMemo(() => {
@@ -139,7 +135,7 @@ export function ProductDetailView({
           className="group flex items-center gap-3 text-xs font-black uppercase tracking-widest text-xam-teal/60 hover:text-xam-teal transition-colors"
         >
           <ArrowLeft size={16} className="group-hover:-translate-x-1.5 transition-transform" />
-          Volver a la colección
+          Volver
         </button>
       </section>
 
@@ -489,7 +485,9 @@ export function ProductDetailView({
                   
                   <div className="mt-4 space-y-1">
                     <span className="text-[8px] font-black uppercase tracking-widest text-xam-teal/40 block">{p.category}</span>
-                    <h4 className="text-sm font-black uppercase tracking-tight text-xam-dark group-hover:text-xam-teal transition-colors truncate">{p.name}</h4>
+                    <h4 className="text-sm font-black uppercase tracking-tight text-xam-dark group-hover:text-xam-teal transition-colors truncate">
+                      <a {...linkTo({ view: 'product', product: p }, () => onSelectProduct(p))}>{p.name}</a>
+                    </h4>
                     <div className="flex justify-between items-baseline pt-1">
                       <span className="text-base font-sans font-black text-xam-teal tracking-tighter">{formatPrice(p.price)}</span>
                       <span className="text-[8px] font-black text-xam-teal uppercase tracking-widest bg-xam-teal/5 px-2 py-0.5 rounded">Ver detalles</span>

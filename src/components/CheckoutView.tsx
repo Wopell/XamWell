@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { ShieldCheck, Loader2, ArrowLeft, Key, Link as LinkIcon, Sparkles, CreditCard, Landmark, Wallet, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
@@ -59,6 +59,15 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
     // Al volver a editar se recupera lo último que escribió.
     [lastDelivery, buyerName, delivery],
   );
+
+  // Al volver "atrás" desde Mercado Pago el navegador puede mostrar la página congelada en "Redireccionando...".
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setDelivery(null);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   const submitDelivery = (submitted: Delivery) => {
     try {

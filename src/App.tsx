@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
-import type { MouseEvent as ReactMouseEvent } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } from 'lucide-react';
 import { Product } from './types';
@@ -16,30 +15,16 @@ import { LoginView } from './components/LoginView';
 import { ProfileView } from './components/ProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { MockPaymentView } from './components/MockPaymentView';
-import { PaymentResultView, PaymentReturn } from './components/PaymentResultView';
+import { PaymentResultView } from './components/PaymentResultView';
 import { WithdrawalView } from './components/WithdrawalView';
 import { HelpView } from './components/HelpView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
 import { EASE_OUT, EASE_DRAWER } from './lib/motion';
 import { DELIVERY_DRAFT_KEY } from './lib/delivery';
+import { ALL_CATEGORIES, linkTo, NO_FILTERS, readPlace, useNavigation, type View } from './lib/navigation';
 
 // Aparte del resto: los clientes no la descargan.
 const AdminOrdersView = lazy(() => import('./components/AdminOrdersView'));
-
-type View =
-  | 'home'
-  | 'collection'
-  | 'custom'
-  | 'archive'
-  | 'process'
-  | 'login'
-  | 'profile'
-  | 'checkout'
-  | 'payment-result'
-  | 'admin-orders'
-  | 'withdrawal'
-  | 'help'
-  | 'mock-payment';
 
 // --- SELECCIÓN DE LA HOME ---
 // Cambiá estos ids para curar lo que se ve en la portada.
@@ -73,21 +58,8 @@ const HERO_PICKS = pickProducts(HERO_PICK_IDS, 0);
 const FEATURED_PICKS = pickProducts(FEATURED_PICK_IDS, 4);
 const MIN_PRICE = Math.min(...PRODUCTS.map((p) => p.price));
 
-// Mercado Pago devuelve al cliente a /?pago=…&pedido=… (server/checkout.ts) y suma payment_id.
-const readPaymentReturn = (): PaymentReturn | null => {
-  const params = new URLSearchParams(window.location.search);
-  const result = params.get('pago');
-  return result ? { result, orderId: params.get('pedido'), paymentId: params.get('payment_id') } : null;
-};
-
-// Páginas con dirección propia, para poder enlazarlas: /?ver=ayuda
-const URL_VIEWS: Record<string, View> = {
-  pedidos: 'admin-orders',
-  arrepentimiento: 'withdrawal',
-  ayuda: 'help',
-};
-
-const readUrlView = (): View | null => URL_VIEWS[new URLSearchParams(window.location.search).get('ver') ?? ''] ?? null;
+/** Adónde ir después de ingresar: a pagar, o de vuelta a la página que pidió la cuenta. */
+type AfterLogin = 'profile' | 'checkout' | 'back';
 
 const readAdminFlag = () => {
   try {
@@ -98,7 +70,8 @@ const readAdminFlag = () => {
 };
 
 const shouldPlayIntro = () => {
-  if (readPaymentReturn() || readUrlView()) return false;
+  // Quien llega por un enlace a una pieza o a una página la ve directo.
+  if (readPlace(window.location.search).view !== 'home') return false;
   try {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     return sessionStorage.getItem(INTRO_SEEN_KEY) !== '1';
@@ -149,7 +122,7 @@ function ProductImage({ src, alt, emoji, className = '', eager = false }: { src?
 }
 
 /**
- * Tarjeta de producto. Toda la tarjeta abre el detalle (el nombre es el botón y su
+ * Tarjeta de producto. Toda la tarjeta abre el detalle (el nombre es el enlace y su
  * ::after cubre la tarjeta). "Agregar" vive sobre la foto: con mouse es la barra amarilla
  * que sube al pasar el cursor o al llegar con el teclado; en pantallas táctiles es un
  * botón redondo siempre visible.
@@ -157,7 +130,7 @@ function ProductImage({ src, alt, emoji, className = '', eager = false }: { src?
 function ProductCard({
   product,
   price,
-  onOpen,
+  link,
   onAdd,
   dark = false,
   compact = false,
@@ -165,7 +138,7 @@ function ProductCard({
 }: {
   product: Product;
   price: string;
-  onOpen: () => void;
+  link: ReturnType<typeof linkTo>;
   onAdd: () => void;
   dark?: boolean;
   compact?: boolean;
@@ -183,9 +156,9 @@ function ProductCard({
           <p className={`label-caps mb-1.5 ${dark ? 'text-xam-mist' : 'text-xam-muted'}`}>{product.category}</p>
         )}
         <h3 className={`font-black uppercase leading-tight tracking-tight ${compact ? 'text-xs md:text-sm' : 'text-sm md:text-base'}`}>
-          <button type="button" onClick={onOpen} className="card-open uppercase">
+          <a {...link} className="card-open">
             {product.name}
-          </button>
+          </a>
         </h3>
         <p className={`mt-1 font-black tabular-nums ${compact ? 'text-xs md:text-sm' : 'text-sm'} ${dark ? 'text-xam-lime' : 'text-xam-teal'}`}>
           {price}
@@ -215,21 +188,21 @@ function ProductCard({
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(shouldPlayIntro);
-  const [paymentReturn] = useState(readPaymentReturn);
-  const [currentView, setCurrentView] = useState<View>(paymentReturn ? 'payment-result' : readUrlView() ?? 'home');
+  const { place, overlay, navigate, updatePlace, openOverlay, closeOverlay, leaveProduct } = useNavigation();
+  const currentView = place.view;
+  const isCartOpen = overlay === 'cart';
+  const isMenuOpen = overlay === 'menu';
   const [withdrawalOrderId, setWithdrawalOrderId] = useState('');
   const [isAdminDevice, setIsAdminDevice] = useState(readAdminFlag);
-  const [collectionCategory, setCollectionCategory] = useState('Todos');
-  const [focusCollectionSearch, setFocusCollectionSearch] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [collectionLayout, setCollectionLayout] = useState<'grid' | 'list'>('grid');
+  /** Sube con cada toque en la lupa: la colección se abre con el buscador enfocado. */
+  const [searchRequest, setSearchRequest] = useState(0);
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [userOrders, setUserOrders] = useState<DbOrder[]>([]);
-  const [viewAfterLogin, setViewAfterLogin] = useState<View | null>(null);
+  const [afterLogin, setAfterLogin] = useState<AfterLogin>('profile');
   const [debugError, setDebugError] = useState<string | null>(null);
   const [cart, setCart] = useState<Product[]>(loadCart);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>(FEATURED);
   const [currency, setCurrency] = useState<'USD' | 'ARS'>('ARS');
   const hasSwitchedCategory = useRef(false);
@@ -253,9 +226,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let isFirst = true;
     const unsubscribe = dbService.onAuthChange(async (user) => {
       setCurrentUser(user);
       setAuthReady(true);
+      // Entró directo a "Ingresar" con la sesión ya abierta.
+      if (isFirst && user && readPlace(window.location.search).view === 'login') navigate({ view: 'profile' }, { replace: true });
+      isFirst = false;
       if (user) {
         try {
           const orders = await dbService.getUserOrders(user.uid);
@@ -268,18 +245,7 @@ export default function App() {
       }
     });
     return unsubscribe;
-  }, []);
-
-  // La URL acompaña a las páginas que tienen una, y queda limpia al salir de ellas o del resultado del pago.
-  useEffect(() => {
-    const page = Object.keys(URL_VIEWS).find((key) => URL_VIEWS[key] === currentView);
-    const isSigningIn = currentView === 'login' && readUrlView() === 'admin-orders';
-    if (page) {
-      if (readUrlView() !== currentView) window.history.replaceState({}, document.title, `${window.location.pathname}?ver=${page}`);
-    } else if ((paymentReturn && currentView !== 'payment-result') || (readUrlView() && !isSigningIn)) {
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }, [currentView, paymentReturn]);
+  }, [navigate]);
 
   // El servidor confirmó el pedido: el carrito ya se compró. Una sola vez por pedido,
   // para que reabrir el enlace no borre un carrito nuevo.
@@ -306,22 +272,29 @@ export default function App() {
     }
   }, [cart]);
 
+  // Al volver "atrás" desde Mercado Pago el navegador puede mostrar la página congelada, con un carrito que ya se pagó.
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    setSelectedProduct(null);
-  }, [currentView]);
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setCart(loadCart());
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
+  // Sin carrito no hay nada que pagar.
+  useEffect(() => {
+    if (currentView === 'checkout' && cart.length === 0) navigate({ view: 'collection', filters: NO_FILTERS }, { replace: true });
+  }, [currentView, cart.length, navigate]);
 
   // Escape cierra el panel abierto.
   useEffect(() => {
-    if (!isCartOpen && !isMenuOpen) return;
+    if (!overlay) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (isCartOpen) setIsCartOpen(false);
-      else setIsMenuOpen(false);
+      if (event.key === 'Escape') closeOverlay();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isCartOpen, isMenuOpen]);
+  }, [overlay, closeOverlay]);
 
   const formatPrice = (price: number | undefined | null) => {
     const safePrice = price || 0;
@@ -350,28 +323,45 @@ export default function App() {
 
   const activeCategoryTotal = activeCategory === FEATURED ? PRODUCTS.length : categoryCounts.get(activeCategory) || 0;
   const showsWholeCategory = activeCategory !== FEATURED && activeCategoryTotal <= homeProducts.length;
-  const handoffCategory = activeCategory === FEATURED || showsWholeCategory ? 'Todos' : activeCategory;
+  const handoffCategory = activeCategory === FEATURED || showsWholeCategory ? ALL_CATEGORIES : activeCategory;
   const handoffLabel =
-    handoffCategory === 'Todos'
+    handoffCategory === ALL_CATEGORIES
       ? `Ver toda la colección (${PRODUCTS.length})`
       : `Ver las ${activeCategoryTotal} piezas de ${activeCategory}`;
 
-  const goTo = (view: View) => {
-    setIsMenuOpen(false);
-    if (view === 'collection') {
-      setCollectionCategory('Todos');
-      setFocusCollectionSearch(false);
-    }
-    setCurrentView(view);
-    setSelectedProduct(null);
+  const goToCollection = (category = ALL_CATEGORIES) => {
+    setSearchRequest(0);
+    navigate({ view: 'collection', filters: { ...NO_FILTERS, category } });
   };
 
-  const goToCollection = (category = 'Todos', focusSearch = false) => {
-    setIsMenuOpen(false);
-    setCollectionCategory(category);
-    setFocusCollectionSearch(focusSearch);
-    setCurrentView('collection');
-    setSelectedProduct(null);
+  // Sin subir la página: el buscador está más abajo y el foco ya la lleva hasta ahí.
+  const goToSearch = () => {
+    setSearchRequest((n) => n + 1);
+    navigate({ view: 'collection', filters: NO_FILTERS }, { keepScroll: true });
+  };
+
+  const goToProduct = (product: Product) => {
+    setSearchRequest(0);
+    navigate({ view: 'product', product });
+  };
+
+  const goToLogin = (after: AfterLogin = 'profile') => {
+    setAfterLogin(after);
+    navigate({ view: 'login' });
+  };
+
+  const goTo = (view: View) => {
+    if (view === 'collection') goToCollection();
+    else if (view === 'login') goToLogin();
+    else navigate({ view });
+  };
+
+  const handleSignedIn = (user: UserProfile) => {
+    setCurrentUser(user);
+    dbService.getUserOrders(user.uid).then(setUserOrders).catch(console.error);
+    // "Ingresar" no queda en el historial: "atrás" no vuelve a pedir la contraseña.
+    if (afterLogin === 'back') window.history.back();
+    else navigate({ view: afterLogin }, { replace: true });
   };
 
   const goToOrders = () => goTo(currentUser ? 'profile' : 'login');
@@ -383,7 +373,12 @@ export default function App() {
 
   const addToCart = (product: Product) => {
     setCart((prev) => [...prev, product]);
-    setIsCartOpen(true);
+    openOverlay('cart');
+  };
+
+  const backToCart = () => {
+    goToCollection();
+    openOverlay('cart');
   };
 
   const removeFromCart = (index: number) => {
@@ -392,19 +387,11 @@ export default function App() {
 
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
   const firstName = currentUser ? (currentUser.displayName || currentUser.email || 'Usuario').split(' ')[0] : '';
-  const isNavActive = (view: View) => !selectedProduct && currentView === view;
+  const isNavActive = (view: View) => currentView === view;
 
-  // Enlaces de verdad (se pueden abrir en otra pestaña) que navegan sin recargar.
-  const pageLink = (page: string, onOpen: () => void) => ({
-    href: `/?ver=${page}`,
-    onClick: (event: ReactMouseEvent) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-      event.preventDefault();
-      onOpen();
-    },
-  });
-  const helpLink = pageLink('ayuda', () => goTo('help'));
-  const withdrawalLink = pageLink('arrepentimiento', () => goToWithdrawal());
+  const helpLink = linkTo({ view: 'help' }, () => goTo('help'));
+  const withdrawalLink = linkTo({ view: 'withdrawal' }, () => goToWithdrawal());
+  const productLink = (product: Product) => linkTo({ view: 'product', product }, () => goToProduct(product));
 
   const currencyToggle = (onDark = false) => (
     <div
@@ -510,7 +497,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => goToCollection('Todos', true)}
+            onClick={goToSearch}
             aria-label="Buscar productos"
             className="h-11 w-11 shrink-0 flex items-center justify-center rounded-full text-xam-dark hover:text-xam-teal hover:bg-xam-teal/10 transition-colors"
           >
@@ -537,7 +524,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setIsCartOpen(true)}
+            onClick={() => openOverlay('cart')}
             aria-label={cart.length > 0 ? `Abrir carrito, ${cart.length} ${cart.length === 1 ? 'producto' : 'productos'}` : 'Abrir carrito'}
             className="relative h-11 w-11 shrink-0 flex items-center justify-center bg-xam-teal text-white rounded-full hover:bg-xam-dark transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] shadow-sm"
           >
@@ -558,7 +545,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setIsMenuOpen(true)}
+            onClick={() => openOverlay('menu')}
             aria-label="Abrir menú"
             aria-expanded={isMenuOpen}
             className="lg:hidden h-11 w-11 flex items-center justify-center rounded-full text-xam-dark hover:bg-xam-teal/10"
@@ -569,16 +556,19 @@ export default function App() {
       </motion.header>
 
       <main className="flex-1 relative">
-        {selectedProduct ? (
-          <ProductDetailView
-            product={selectedProduct}
-            onBack={() => setSelectedProduct(null)}
-            addToCart={addToCart}
-            formatPrice={formatPrice}
-            onSelectProduct={(p) => setSelectedProduct(p)}
-            currentUser={currentUser}
-            onOpenAuthModal={() => setCurrentView('login')}
-          />
+        {place.product ? (
+          // El key evita que una opinión a medio escribir pase a otra pieza.
+          <div key={place.product.id} className="contents">
+            <ProductDetailView
+              product={place.product}
+              onBack={leaveProduct}
+              addToCart={addToCart}
+              formatPrice={formatPrice}
+              onSelectProduct={goToProduct}
+              currentUser={currentUser}
+              onOpenAuthModal={() => goToLogin('back')}
+            />
+          </div>
         ) : currentView === 'home' ? (
           <>
             {/* Hero */}
@@ -665,7 +655,7 @@ export default function App() {
                       <ProductCard
                         product={product}
                         price={formatPrice(product.price)}
-                        onOpen={() => setSelectedProduct(product)}
+                        link={productLink(product)}
                         onAdd={() => addToCart(product)}
                         dark={idx === 3}
                         compact
@@ -742,7 +732,7 @@ export default function App() {
                       <ProductCard
                         product={product}
                         price={formatPrice(product.price)}
-                        onOpen={() => setSelectedProduct(product)}
+                        link={productLink(product)}
                         onAdd={() => addToCart(product)}
                       />
                     </li>
@@ -763,27 +753,25 @@ export default function App() {
             </section>
           </>
         ) : currentView === 'collection' ? (
-          // El key remonta la vista cuando cambia la categoría de entrada o el foco del buscador.
-          <div key={`${collectionCategory}-${focusCollectionSearch}`} className="contents">
+          // El key remonta la vista para que cada toque en la lupa enfoque el buscador.
+          <div key={searchRequest} className="contents">
             <CollectionView
-              initialCategory={collectionCategory}
-              autoFocusSearch={focusCollectionSearch}
+              filters={place.filters ?? NO_FILTERS}
+              onFiltersChange={(filters) => updatePlace({ view: 'collection', filters })}
+              layout={collectionLayout}
+              onLayoutChange={setCollectionLayout}
+              autoFocusSearch={searchRequest > 0}
               addToCart={addToCart}
               formatPrice={formatPrice}
-              onSelectProduct={(p) => setSelectedProduct(p)}
+              onSelectProduct={goToProduct}
               onRequestQuote={() => goTo('custom')}
             />
           </div>
         ) : currentView === 'login' ? (
-          <LoginView
-            onSuccess={(user) => {
-              setCurrentUser(user);
-              dbService.getUserOrders(user.uid).then(setUserOrders).catch(console.error);
-              setCurrentView(viewAfterLogin ?? 'profile');
-              setViewAfterLogin(null);
-            }}
-            onBack={() => setCurrentView('collection')}
-          />
+          <LoginView onSuccess={handleSignedIn} onBack={() => goToCollection()} />
+        ) : !authReady && (currentView === 'profile' || currentView === 'checkout') ? (
+          // Firebase todavía está recuperando la sesión: no mostrar "Ingresar" a quien ya entró.
+          <div className="min-h-[80vh]" aria-busy="true" />
         ) : currentView === 'profile' ? (
           currentUser ? (
             <ProfileView
@@ -796,21 +784,20 @@ export default function App() {
                 setIsAdminDevice(false);
                 setCurrentUser(null);
                 setUserOrders([]);
-                setCurrentView('collection');
+                goToCollection();
               }}
               onWithdraw={goToWithdrawal}
-            onManageOrders={isAdminDevice ? () => goTo('admin-orders') : undefined}
-              onSelectProduct={(p) => setSelectedProduct(p)}
-              onBack={() => setCurrentView('collection')}
+              onManageOrders={isAdminDevice ? () => goTo('admin-orders') : undefined}
+              onSelectProduct={goToProduct}
+              onBack={() => goToCollection()}
             />
           ) : (
             <LoginView
               onSuccess={(user) => {
                 setCurrentUser(user);
                 dbService.getUserOrders(user.uid).then(setUserOrders).catch(console.error);
-                setCurrentView('profile');
               }}
-              onBack={() => setCurrentView('collection')}
+              onBack={() => goToCollection()}
             />
           )
         ) : currentView === 'checkout' ? (
@@ -818,17 +805,9 @@ export default function App() {
             cart={cart}
             total={cartTotal}
             formatPrice={formatPrice}
-            onCancel={() => {
-              setCurrentView('collection');
-              setIsCartOpen(true);
-            }}
-            onRedirectToMock={() => {
-              setCurrentView('mock-payment');
-            }}
-            onLogin={() => {
-              setViewAfterLogin('checkout');
-              setCurrentView('login');
-            }}
+            onCancel={backToCart}
+            onRedirectToMock={() => goTo('mock-payment')}
+            onLogin={() => goToLogin('back')}
             lastDelivery={userOrders[0]?.delivery}
             buyerName={currentUser?.displayName ?? ''}
           />
@@ -837,10 +816,7 @@ export default function App() {
             <AdminOrdersView
               currentUser={currentUser}
               authReady={authReady}
-              onLogin={() => {
-                setViewAfterLogin('admin-orders');
-                setCurrentView('login');
-              }}
+              onLogin={() => goToLogin('back')}
               onAuthorized={() => {
                 try {
                   localStorage.setItem(ADMIN_KEY, '1');
@@ -851,21 +827,15 @@ export default function App() {
               }}
             />
           </Suspense>
-        ) : currentView === 'payment-result' && paymentReturn ? (
+        ) : place.payment ? (
           <PaymentResultView
-            payment={paymentReturn}
+            payment={place.payment}
             currentUser={currentUser}
             authReady={authReady}
             onOrder={handleReturnedOrder}
-            onLogin={() => {
-              setViewAfterLogin('payment-result');
-              setCurrentView('login');
-            }}
+            onLogin={() => goToLogin('back')}
             onGoToOrders={() => goTo('profile')}
-            onBackToCart={() => {
-              goTo('collection');
-              setIsCartOpen(true);
-            }}
+            onBackToCart={backToCart}
             onShop={() => goTo('collection')}
           />
         ) : import.meta.env.DEV && currentView === 'mock-payment' ? (
@@ -873,9 +843,7 @@ export default function App() {
             cart={cart}
             total={cartTotal}
             formatPrice={formatPrice}
-            onCancel={() => {
-              setCurrentView('checkout');
-            }}
+            onCancel={() => goTo('checkout')}
           />
         ) : currentView === 'withdrawal' ? (
           <WithdrawalView
@@ -992,7 +960,7 @@ export default function App() {
               <img src="/images/logo-icon-white.webp" alt="XamWell" className="h-10 w-auto" referrerPolicy="no-referrer" />
               <button
                 type="button"
-                onClick={() => setIsMenuOpen(false)}
+                onClick={closeOverlay}
                 aria-label="Cerrar menú"
                 className="h-12 w-12 flex items-center justify-center rounded-full hover:bg-xam-cream/10"
               >
@@ -1041,7 +1009,7 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setIsCartOpen(false)}
+              onClick={closeOverlay}
               aria-hidden="true"
               className="fixed inset-0 bg-xam-dark/60 backdrop-blur-sm z-[60]"
             />
@@ -1062,7 +1030,7 @@ export default function App() {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setIsCartOpen(false)}
+                  onClick={closeOverlay}
                   aria-label="Cerrar carrito"
                   autoFocus
                   className="h-11 w-11 flex items-center justify-center hover:bg-xam-stone/40 rounded-full transition-colors"
@@ -1080,10 +1048,7 @@ export default function App() {
                     <p className="text-base font-bold text-xam-dark">Tu carrito está vacío. Por ahora.</p>
                     <button
                       type="button"
-                      onClick={() => {
-                        setIsCartOpen(false);
-                        goToCollection();
-                      }}
+                      onClick={() => goToCollection()}
                       className="inline-flex items-center gap-2 min-h-12 px-6 rounded-full bg-xam-teal text-white label-caps hover:bg-xam-dark transition-colors"
                     >
                       Ver la colección
@@ -1107,10 +1072,7 @@ export default function App() {
                       >
                         <button
                           type="button"
-                          onClick={() => {
-                            setSelectedProduct(item);
-                            setIsCartOpen(false);
-                          }}
+                          onClick={() => goToProduct(item)}
                           className="flex flex-1 min-w-0 items-center gap-4 text-left rounded-2xl"
                         >
                           <div className={`w-16 h-16 shrink-0 rounded-2xl ${item.color} flex items-center justify-center overflow-hidden`}>
@@ -1145,16 +1107,7 @@ export default function App() {
                 <button
                   type="button"
                   disabled={cart.length === 0}
-                  onClick={() => {
-                    if (!currentUser) {
-                      setIsCartOpen(false);
-                      setViewAfterLogin('checkout');
-                      setCurrentView('login');
-                      return;
-                    }
-                    setIsCartOpen(false);
-                    setCurrentView('checkout');
-                  }}
+                  onClick={() => (currentUser ? goTo('checkout') : goToLogin('checkout'))}
                   className="w-full bg-xam-teal text-white min-h-16 rounded-full font-black text-base uppercase tracking-[0.12em] hover:bg-xam-dark disabled:opacity-50 disabled:cursor-not-allowed transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] shadow-lg shadow-xam-teal/20"
                 >
                   Finalizar compra

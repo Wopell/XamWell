@@ -125,6 +125,13 @@ payment in both cases.
 Locally, `FIREBASE_SERVICE_ACCOUNT` in `.env` is optional: without it checkout
 works, but orders aren't saved. With it, local purchases go to the real database.
 
+## Links
+
+Every page has its own address, so any of them can go in a story or a message:
+`/?pieza=pulpo` opens a product (the `id` in `src/data/products.ts`) and
+`/?ver=coleccion&categoria=Navidad` a category. Changing a product's `id` breaks its
+old links: they open the collection instead. The addresses are in `src/lib/navigation.ts`.
+
 ## Terms
 
 Delivery times, the exchange period and the seller's details are in

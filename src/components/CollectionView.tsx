@@ -4,6 +4,7 @@ import { Search, ShoppingCart, Filter, ArrowRight, ArrowLeft, Star, ChevronRight
 import { Product } from '../types';
 import { PRODUCTS } from '../data/products';
 import { EASE_OUT, scrollBehavior } from '../lib/motion';
+import { ALL_CATEGORIES, linkTo, NO_FILTERS, type CollectionFilters } from '../lib/navigation';
 
 interface CollectionViewProps {
   addToCart: (product: Product) => void;
@@ -11,8 +12,11 @@ interface CollectionViewProps {
   onSelectProduct: (product: Product) => void;
   /** Lleva a Diseño a medida, donde está el formulario de presupuesto. */
   onRequestQuote: () => void;
-  /** Categoría con la que abre la vista (p. ej. al venir desde la home). */
-  initialCategory?: string;
+  /** Viven en la dirección: al volver de una pieza se conservan, y un enlace puede abrir una categoría. */
+  filters: CollectionFilters;
+  onFiltersChange: (filters: CollectionFilters) => void;
+  layout: 'grid' | 'list';
+  onLayoutChange: (layout: 'grid' | 'list') => void;
   /** Enfoca el buscador al abrir (ícono de búsqueda del navbar). */
   autoFocusSearch?: boolean;
 }
@@ -39,15 +43,11 @@ function ProductImage({ src, alt, emoji, color, className }: { src?: string, alt
   );
 }
 
-export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequestQuote, initialCategory = 'Todos', autoFocusSearch = false }: CollectionViewProps) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
+export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequestQuote, filters, onFiltersChange, layout, onLayoutChange, autoFocusSearch = false }: CollectionViewProps) {
+  const { category: selectedCategory, search: searchTerm } = filters;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
-  // Pagination states
-  const [currentPage, setCurrentPage] = useState(1);
   const PRODUCTS_PER_PAGE = 6;
 
   const recScrollRef = useRef<HTMLDivElement>(null);
@@ -60,26 +60,24 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
   }, []);
   
   const categories = useMemo(() => {
-    return ['Todos', ...Array.from(new Set(PRODUCTS.map(p => p.category)))];
+    return [ALL_CATEGORIES, ...Array.from(new Set(PRODUCTS.map(p => p.category)))];
   }, []);
 
   const filteredProducts = useMemo(() => {
     return PRODUCTS.filter(p => {
-      const matchesCategory = selectedCategory === 'Todos' || p.category === selectedCategory;
+      const matchesCategory = selectedCategory === ALL_CATEGORIES || p.category === selectedCategory;
       const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                            p.description.toLowerCase().includes(searchTerm.toLowerCase());
       return matchesCategory && matchesSearch;
     });
   }, [selectedCategory, searchTerm]);
 
-  // Reset to first page when category or search changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedCategory, searchTerm]);
-
   const totalPages = useMemo(() => {
     return Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE));
   }, [filteredProducts.length, PRODUCTS_PER_PAGE]);
+
+  // Un enlace viejo puede pedir una página que ya no existe.
+  const currentPage = Math.min(filters.page, totalPages);
 
   const paginatedProducts = useMemo(() => {
     const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
@@ -109,7 +107,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
   }, [currentPage, totalPages]);
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page);
+    onFiltersChange({ ...filters, page });
     gridTopRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   };
 
@@ -273,13 +271,13 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
                     {categories.map((cat) => (
                         <button
                             key={cat}
-                            onClick={() => setSelectedCategory(cat)}
+                            onClick={() => onFiltersChange({ ...filters, category: cat, page: 1 })}
                             className={`flex items-center justify-between text-sm font-black uppercase tracking-wider transition-[color,transform,translate,scale,rotate] duration-200 ease-out hover:translate-x-1 ${
                                 selectedCategory === cat ? 'text-xam-teal underline underline-offset-8' : 'text-xam-dark/40 hover:text-xam-teal'
                             }`}
                         >
                             <span>{cat}</span>
-                            <span className="text-[9px] opacity-40">({cat === 'Todos' ? PRODUCTS.length : PRODUCTS.filter(p => p.category === cat).length})</span>
+                            <span className="text-[9px] opacity-40">({cat === ALL_CATEGORIES ? PRODUCTS.length : PRODUCTS.filter(p => p.category === cat).length})</span>
                         </button>
                     ))}
                 </div>
@@ -315,21 +313,21 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
                             autoFocus={autoFocusSearch}
                             placeholder="Buscar..."
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(e) => onFiltersChange({ ...filters, search: e.target.value, page: 1 })}
                             className="w-full pl-12 pr-4 py-3 bg-white border-2 border-xam-teal/5 focus:border-xam-teal rounded-full text-xs font-bold transition-colors outline-none"
                         />
                     </div>
                     
                     <div className="flex bg-white p-1 rounded-full border-2 border-xam-teal/5">
                         <button 
-                            onClick={() => setViewMode('grid')}
-                            className={`p-2 rounded-full transition-colors ${viewMode === 'grid' ? 'bg-xam-teal text-white' : 'text-xam-teal/40 hover:bg-xam-teal/10'}`}
+                            onClick={() => onLayoutChange('grid')}
+                            className={`p-2 rounded-full transition-colors ${layout === 'grid' ? 'bg-xam-teal text-white' : 'text-xam-teal/40 hover:bg-xam-teal/10'}`}
                         >
                             <LayoutGrid size={18} />
                         </button>
                         <button 
-                            onClick={() => setViewMode('list')}
-                            className={`p-2 rounded-full transition-colors ${viewMode === 'list' ? 'bg-xam-teal text-white' : 'text-xam-teal/40 hover:bg-xam-teal/10'}`}
+                            onClick={() => onLayoutChange('list')}
+                            className={`p-2 rounded-full transition-colors ${layout === 'list' ? 'bg-xam-teal text-white' : 'text-xam-teal/40 hover:bg-xam-teal/10'}`}
                         >
                             <List size={18} />
                         </button>
@@ -343,14 +341,14 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
                     <div className="text-8xl opacity-10">🔍</div>
                     <h3 className="text-2xl font-black uppercase tracking-widest text-xam-teal/40">Eso todavía no lo hicimos</h3>
                     <button 
-                        onClick={() => { setSearchTerm(''); setSelectedCategory('Todos'); }}
+                        onClick={() => onFiltersChange(NO_FILTERS)}
                         className="text-xs font-black uppercase tracking-[0.2em] underline underline-offset-8 text-xam-teal"
                     >
                         Ver todo de nuevo
                     </button>
                 </div>
             ) : (
-                <div className={viewMode === 'grid' 
+                <div className={layout === 'grid' 
                     ? "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8" 
                     : "flex flex-col gap-6"
                 }>
@@ -364,9 +362,9 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
                                 exit={{ opacity: 0, scale: 0.8 }}
                                 transition={{ duration: 0.4, ease: EASE_OUT }}
                                 onClick={() => onSelectProduct(product)}
-                                className={`group bg-white rounded-[3rem] p-6 border-2 border-transparent hover:border-xam-yellow/20 transition-[border-color,box-shadow] duration-200 ease-[ease] hover:shadow-2xl flex cursor-pointer ${viewMode === 'list' ? 'flex-row items-center gap-8' : 'flex-col'}`}
+                                className={`group bg-white rounded-[3rem] p-6 border-2 border-transparent hover:border-xam-yellow/20 transition-[border-color,box-shadow] duration-200 ease-[ease] hover:shadow-2xl flex cursor-pointer ${layout === 'list' ? 'flex-row items-center gap-8' : 'flex-col'}`}
                             >
-                                <div className={`relative ${viewMode === 'list' ? 'w-32 h-32 md:w-48 md:h-48' : 'w-full aspect-square'} rounded-[2rem] ${product.color} mb-6 flex items-center justify-center shadow-lg overflow-hidden shrink-0 grain`}>
+                                <div className={`relative ${layout === 'list' ? 'w-32 h-32 md:w-48 md:h-48' : 'w-full aspect-square'} rounded-[2rem] ${product.color} mb-6 flex items-center justify-center shadow-lg overflow-hidden shrink-0 grain`}>
                                     <ProductImage 
                                         src={product.image} 
                                         alt={product.name} 
@@ -378,7 +376,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
                                     </div>
                                 </div>
                                 
-                                <div className={`flex-1 flex flex-col ${viewMode === 'list' ? 'justify-center' : ''}`}>
+                                <div className={`flex-1 flex flex-col ${layout === 'list' ? 'justify-center' : ''}`}>
                                     <div className="flex justify-between items-start mb-2">
                                         <span className="text-[10px] font-black uppercase tracking-[0.2em] text-xam-teal/40">{product.category}</span>
                                         {product.price > 25 && (
@@ -386,7 +384,7 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
                                         )}
                                     </div>
                                     <h3 className="text-lg font-black uppercase tracking-tight text-xam-dark mb-1 leading-tight group-hover:text-xam-teal transition-colors">
-                                        {product.name}
+                                        <a {...linkTo({ view: 'product', product }, () => onSelectProduct(product))}>{product.name}</a>
                                     </h3>
                                     <p className="text-[10px] font-bold opacity-40 line-clamp-2 mb-4 leading-relaxed">
                                         {product.description}
@@ -505,7 +503,9 @@ export function CollectionView({ addToCart, formatPrice, onSelectProduct, onRequ
                                 Agregar <ShoppingCart size={14} />
                             </button>
                         </div>
-                        <h4 className="font-black uppercase text-sm tracking-tight text-xam-dark group-hover:text-xam-teal transition-colors mb-1">{product.name}</h4>
+                        <h4 className="font-black uppercase text-sm tracking-tight text-xam-dark group-hover:text-xam-teal transition-colors mb-1">
+                            <a {...linkTo({ view: 'product', product }, () => onSelectProduct(product))}>{product.name}</a>
+                        </h4>
                         <div className="flex items-center justify-between">
                             <span className="text-[10px] font-bold opacity-40 uppercase tracking-widest">{product.category}</span>
                             <span className="font-sans font-black text-xam-teal uppercase tracking-tighter">{formatPrice(product.price)}</span>
