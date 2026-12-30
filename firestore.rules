@@ -53,8 +53,20 @@ service cloud.firestore {
     }
 
     // Reviews Collection
-    function isValidRating(data) {
-      return data.rating in [1, 2, 3, 4, 5];
+    // Reviews are public, so what a browser can publish is bounded here and not only in the form.
+    function isValidOpinion(data) {
+      return data.rating in [1, 2, 3, 4, 5] &&
+             data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 1000;
+    }
+
+    function isValidNewReview(reviewId, data) {
+      return data.keys().hasOnly(['id', 'productId', 'userId', 'name', 'rating', 'comment', 'date', 'verified', 'likes']) &&
+             isValidId(reviewId) && data.id == reviewId &&
+             data.productId is string && data.productId.size() <= 100 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.date is string && data.date.size() <= 20 &&
+             data.likes == 0 &&
+             isValidOpinion(data);
     }
 
     // The order that backs a "verified purchase" review, written in the same batch.
@@ -72,14 +84,14 @@ service cloud.firestore {
       // Rule: "verified" needs a paid order of the author with that product.
       allow create: if isSignedIn() &&
                        request.resource.data.userId == request.auth.uid &&
-                       isValidRating(request.resource.data) &&
+                       isValidNewReview(reviewId, request.resource.data) &&
                        (request.resource.data.verified == false ||
                         isOwnPurchase(reviewId, request.resource.data.productId));
 
       // Rule: Authors edit only their opinion, never "verified", the product or the author.
       allow update: if isSignedIn() &&
                        resource.data.userId == request.auth.uid &&
-                       isValidRating(request.resource.data) &&
+                       isValidOpinion(request.resource.data) &&
                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'comment']);
 
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
@@ -87,6 +99,8 @@ service cloud.firestore {
       // Reviews are public and order numbers aren't, so the number is kept here, unreadable.
       match /private/purchase {
         allow create: if isSignedIn() &&
+                         request.resource.data.keys().hasOnly(['orderId']) &&
+                         request.resource.data.orderId is string && request.resource.data.orderId.size() <= 40 &&
                          getAfter(/databases/$(database)/documents/reviews/$(reviewId)).data.userId == request.auth.uid;
       }
     }

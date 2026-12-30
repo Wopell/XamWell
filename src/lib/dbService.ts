@@ -215,9 +215,9 @@ export const dbService = {
       id: 'rev-' + Math.random().toString(36).substr(2, 9),
       productId,
       userId,
-      name: userName,
+      name: userName.slice(0, 100),
       rating,
-      comment,
+      comment: comment.trim(),
       date: new Date().toLocaleDateString('es-AR'),
       verified: purchaseOrderId !== null,
       likes: 0
