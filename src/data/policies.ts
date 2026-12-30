@@ -22,6 +22,6 @@ export const SELLER = {
   /** CUIT. */
   taxId: '',
   address: '',
-  /** Por ejemplo: 'Lunes a viernes de 9 a 18'. */
-  supportHours: '',
+  /** Se lee después de «Atendemos». */
+  supportHours: 'de lunes a viernes, de 9 a 18',
 };

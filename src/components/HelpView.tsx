@@ -124,7 +124,7 @@ export function HelpView({ onWithdraw, onCustom }: HelpViewProps) {
           {(SELLER.legalName || SELLER.taxId || SELLER.address) && (
             <p>{[SELLER.legalName, SELLER.taxId && `CUIT ${SELLER.taxId}`, SELLER.address].filter(Boolean).join(' · ')}</p>
           )}
-          {SELLER.supportHours && <p>Atendemos {SELLER.supportHours.charAt(0).toLowerCase() + SELLER.supportHours.slice(1)}.</p>}
+          {SELLER.supportHours && <p>Atendemos {SELLER.supportHours}.</p>}
           <p>
             <a
               href={whatsappUrl('Hola! Tengo una consulta.')}
