@@ -1,23 +1,14 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# XamWell
 
-# Run and deploy your AI Studio app
+Online store for 3D-printed keychains and figures: React and Vite, with Firebase
+for accounts and orders, and Mercado Pago for payments.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/ab6ef9ac-4398-4d36-a30a-61e82cf0f470
+You need Node.js 22 or newer.
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+1. `npm install`
+2. `npm run dev`
 
 Checkout works locally without extra setup: if no Mercado Pago token is
 configured, the checkout screen asks for one and saves it to `.env`. That form,
@@ -37,21 +28,40 @@ Set these in **Project Settings → Environment Variables**, then redeploy
 
 | Variable | Required | Value |
 | --- | --- | --- |
-| `MERCADOPAGO_ACCESS_TOKEN` | Yes | Access token from the [Mercado Pago developer panel](https://www.mercadopago.com.ar/developers/panel). Use the `APP_USR-…` token for Production and test credentials for Preview. Mark it as Sensitive. |
+| `MERCADOPAGO_ACCESS_TOKEN` | Yes | Access token from the [Mercado Pago developer panel](https://www.mercadopago.com.ar/developers/panel). Production uses the store's real token; Preview uses a test seller's (see [Test payments](#test-payments)). Both start with `APP_USR-`, so the prefix doesn't tell them apart. Mark it as Sensitive. |
 | `APP_URL` | Yes | Public URL of the store, starting with `https://`. Shoppers return here after paying, and Mercado Pago sends its payment notifications here. |
-| `FIREBASE_SERVICE_ACCOUNT` | Yes | Lets the server save orders. Firebase console → Project settings → Service accounts → **Generate new private key**, then paste the whole JSON file as the value. Mark it as Sensitive. |
+| `FIREBASE_SERVICE_ACCOUNT` | Yes | Lets the server save orders. A JSON key of the `xamwell-tienda` service account (Google Cloud console → IAM → Service accounts → Keys), pasted whole. That account can only reach the store's database, unlike the general key the Firebase console offers. Use a different key for Production and Preview. Mark it as Sensitive. |
 | `ADMIN_UIDS` | To see orders | Firebase user ids allowed to open the orders page, separated by commas. See [Orders page](#orders-page). |
 | `MERCADOPAGO_WEBHOOK_SECRET` | No | Secret key from your Mercado Pago app → Webhooks. When set, notifications without a valid signature are refused. |
 
 If a required one is missing, shoppers see an error with a retry button and the
 function's logs say which variable to fix.
 
-`GEMINI_API_KEY` isn't used by the store, so it doesn't need to be set on Vercel.
-
 Then publish the database rules: Firebase console → Firestore → choose the
 database named in `firebase-applet-config.json` (`firestoreDatabaseId`) → Rules →
 paste `firestore.rules` → **Publish**. Until you do, the old rules stay active
 and any registered user can write themselves a paid order.
+
+### Test payments
+
+Mercado Pago only accepts a test purchase when both sides are test users. In the
+developer panel, create a test **seller** and a test **buyer**, then:
+
+1. Sign in to Mercado Pago as the test seller, create an application for Checkout
+   Pro there and copy the access token from its **production** credentials. That
+   is the Preview token.
+2. Pay as the test buyer, with one of Mercado Pago's test cards and `APRO` as the
+   cardholder's name to have it approved.
+
+"Una de las partes con la que intentás hacer el pago es de prueba" means the token
+or the buyer isn't a test one.
+
+### Sign-in
+
+Shoppers need an account, so turn on **Email/Password** in Firebase console →
+Authentication → Sign-in method. While it's off, the store says sign-in is paused.
+Password reset emails are sent by Firebase; edit their text and the sender's name
+under Authentication → Templates.
 
 ## Orders
 
@@ -86,6 +96,17 @@ Access goes by account id because Firebase doesn't verify emails at sign-up, so
 an email alone doesn't prove who someone is. After the first visit, the profile
 also shows a "Pedidos de la tienda" button on that device.
 
+### Withdrawals ("botón de arrepentimiento")
+
+Argentine law requires a visible link on the first screen where shoppers can undo a
+purchase without an account (Disposición 954/2025). It's at `/?ver=arrepentimiento`.
+`api/withdrawals.ts` saves each request in the `withdrawals` collection and returns
+its code right away.
+
+Requests show up in the orders page under **Arrepentimientos**, and the order itself
+warns not to send it. Refund the payment in Mercado Pago, then mark the request as
+resolved. The store doesn't send emails: check that tab often and write to the shopper.
+
 ### In the database
 
 To ship an order, look at `delivery`: `method` is `shipping` or `pickup`, and
@@ -103,6 +124,13 @@ payment in both cases.
 
 Locally, `FIREBASE_SERVICE_ACCOUNT` in `.env` is optional: without it checkout
 works, but orders aren't saved. With it, local purchases go to the real database.
+
+## Terms
+
+Delivery times, the exchange period and the seller's details are in
+`src/data/policies.ts`. The help page (`/?ver=ayuda`), the checkout and the
+withdrawal page read them from there. Fill in `SELLER` to publish who sells, the
+CUIT and the support hours.
 
 ## Prices
 
