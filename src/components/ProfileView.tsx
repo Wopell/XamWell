@@ -14,11 +14,12 @@ interface ProfileViewProps {
   onLogout: () => void;
   /** Solo en los dispositivos donde se abrió la página de pedidos con la cuenta de la tienda. */
   onManageOrders?: () => void;
+  onWithdraw: (orderId: string) => void;
   onSelectProduct: (product: Product) => void;
   onBack: () => void;
 }
 
-export function ProfileView({ currentUser, orders, onLogout, onManageOrders, onSelectProduct, onBack }: ProfileViewProps) {
+export function ProfileView({ currentUser, orders, onLogout, onManageOrders, onWithdraw, onSelectProduct, onBack }: ProfileViewProps) {
   const handleLogoutClick = async () => {
     try {
       await dbService.logout();
@@ -177,6 +178,20 @@ export function ProfileView({ currentUser, orders, onLogout, onManageOrders, onS
                         {formatArs(order.totalArs)}
                       </span>
                     </div>
+
+                    {order.withdrawalCode ? (
+                      <p className="text-sm font-medium text-xam-dark">
+                        Pediste devolver esta compra. Tu código es <span className="font-bold tabular-nums">{order.withdrawalCode}</span>.
+                      </p>
+                    ) : order.paymentState !== 'refunded' && (
+                      <button
+                        type="button"
+                        onClick={() => onWithdraw(order.id)}
+                        className="min-h-11 text-sm font-bold text-xam-teal underline underline-offset-4 hover:text-xam-dark"
+                      >
+                        Arrepentirme de esta compra
+                      </button>
+                    )}
                   </div>
                 ))
               )}

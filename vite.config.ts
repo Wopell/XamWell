@@ -101,10 +101,16 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
+  // Link previews need the image's full address. Vercel sets the second variable by itself.
+  const siteUrl = (env.APP_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/+$/, '');
   return {
     plugins: [
       react(), 
       tailwindcss(),
+      {
+        name: 'site-url',
+        transformIndexHtml: (html: string) => html.replaceAll('%SITE_URL%', siteUrl),
+      },
       {
         name: 'mercado-pago-api',
         configureServer(server) {
@@ -202,6 +208,11 @@ export default defineConfig(({mode}) => {
           route('/api/admin-orders', async (body, shared) => {
             const { handleAdminOrders } = await server.ssrLoadModule('/server/adminOrders.ts') as typeof import('./server/adminOrders');
             return handleAdminOrders(body, { ...shared, adminUids: env.ADMIN_UIDS });
+          });
+
+          route('/api/withdrawals', async (body, { backend }) => {
+            const { requestWithdrawal } = await server.ssrLoadModule('/server/withdrawals.ts') as typeof import('./server/withdrawals');
+            return requestWithdrawal(body, { backend });
           });
 
           route('/api/confirm-payment', async (body, shared) => {

@@ -30,6 +30,8 @@ export function ProductDetailView({
   const [newReview, setNewReview] = useState({ rating: 5, comment: '' });
   const [purchaseOrderId, setPurchaseOrderId] = useState<string | null>(null);
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
+  const [reviewsFailed, setReviewsFailed] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
 
   // Sync active image and load real persistent reviews when product or currentUser changes
   useEffect(() => {
@@ -39,8 +41,11 @@ export function ProductDetailView({
       try {
         const list = await dbService.getReviews(product.id);
         setReviews(list);
+        setReviewsFailed(false);
       } catch (err) {
         console.error('Error loading reviews:', err);
+        setReviews([]);
+        setReviewsFailed(true);
       }
 
       if (currentUser) {
@@ -97,6 +102,7 @@ export function ProductDetailView({
     }
     if (!newReview.comment.trim()) return;
 
+    setSubmitFailed(false);
     try {
       const review = await dbService.submitReview(
         product.id,
@@ -113,6 +119,7 @@ export function ProductDetailView({
       setTimeout(() => setShowSuccessAlert(false), 3000);
     } catch (err) {
       console.error('Error submitting review:', err);
+      setSubmitFailed(true);
     }
   };
 
@@ -367,6 +374,7 @@ export function ProductDetailView({
                     <textarea 
                       required
                       rows={3}
+                      maxLength={1000}
                       placeholder="¿Cómo salió? ¿Qué te gustó? Si algo no, también contalo."
                       value={newReview.comment}
                       onChange={(e) => setNewReview(prev => ({ ...prev, comment: e.target.value }))}
@@ -389,6 +397,9 @@ export function ProductDetailView({
                         >
                           <CheckCircle2 size={14} /> Opinión publicada. Gracias.
                         </motion.div>
+                      )}
+                      {submitFailed && (
+                        <p role="alert" className="text-sm font-bold text-red-700">No pudimos publicar tu opinión. Probá de nuevo.</p>
                       )}
                     </div>
                   </form>
@@ -413,8 +424,8 @@ export function ProductDetailView({
                 {reviews.length === 0 ? (
                   <div className="p-12 text-center bg-xam-cream/10 rounded-3xl border border-dashed border-xam-teal/5 flex flex-col items-center justify-center space-y-3">
                     <MessageSquare className="text-xam-teal/20" size={32} />
-                    <p className="text-xs font-bold opacity-50 uppercase tracking-widest">Todavía no opinó nadie.</p>
-                    <p className="text-[10px] font-bold opacity-40">Alguien tiene que empezar.</p>
+                    <p className="text-xs font-bold opacity-50 uppercase tracking-widest">{reviewsFailed ? 'No pudimos cargar las opiniones.' : 'Todavía no opinó nadie.'}</p>
+                    <p className="text-[10px] font-bold opacity-40">{reviewsFailed ? 'Probá de nuevo en un rato.' : 'Alguien tiene que empezar.'}</p>
                   </div>
                 ) : (
                   reviews.map((r) => (

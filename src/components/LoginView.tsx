@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Mail, Lock, User, ShieldCheck, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, User, ShieldCheck, AlertCircle, ArrowLeft, MailCheck } from 'lucide-react';
+import { authErrorMessage } from '../lib/authErrors';
 import { dbService, UserProfile } from '../lib/dbService';
 import { EASE_OUT } from '../lib/motion';
 
@@ -9,8 +10,19 @@ interface LoginViewProps {
   onBack: () => void;
 }
 
+type Mode = 'login' | 'register' | 'reset';
+
+const COPY: Record<Mode, { title: string; text: string; submit: string }> = {
+  login: { title: 'Ingresar', text: 'Entrá para ver tus pedidos y opiniones', submit: 'Ingresar' },
+  register: { title: 'Registrarse', text: 'Creá una cuenta para comprar y seguir tus pedidos', submit: 'Registrarse' },
+  reset: { title: 'Recuperar contraseña', text: 'Te mandamos un enlace a tu correo para elegir una nueva', submit: 'Mandarme el enlace' },
+};
+
 export function LoginView({ onSuccess, onBack }: LoginViewProps) {
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState<Mode>('login');
+  const isLogin = mode === 'login';
+  /** Correo al que se mandó el enlace para cambiar la contraseña. */
+  const [resetSentTo, setResetSentTo] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -18,16 +30,41 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setError('');
+    setResetSentTo('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (mode === 'reset') {
+      const address = email.trim();
+      if (!address) {
+        setError('Escribí tu correo.');
+        return;
+      }
+      setLoading(true);
+      try {
+        await dbService.resetPassword(address);
+        setResetSentTo(address);
+      } catch (err) {
+        console.error(err);
+        setError(authErrorMessage(err));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     if (!email || !password) {
       setError('Completá todos los campos.');
       return;
     }
 
-    if (!isLogin) {
+    if (mode === 'register') {
       if (!name) {
         setError('Ingresá tu nombre.');
         return;
@@ -52,17 +89,9 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
         const profile = await dbService.register(name, email, password);
         onSuccess(profile);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      if (err.message?.includes('auth/invalid-credential') || err.message?.includes('auth/user-not-found') || err.message?.includes('auth/wrong-password')) {
-        setError('El correo o la contraseña son incorrectos.');
-      } else if (err.message?.includes('auth/email-already-in-use')) {
-        setError('Este correo electrónico ya está registrado.');
-      } else if (err.message?.includes('auth/invalid-email')) {
-        setError('El formato del correo electrónico no es válido.');
-      } else {
-        setError(err.message || 'Ocurrió un error al procesar la solicitud.');
-      }
+      setError(authErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -86,82 +115,105 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
         <div className="text-center mt-6 mb-8 space-y-2">
           <span className="text-[10px] font-black uppercase tracking-[0.25em] text-xam-teal/60">Cuenta XamWell</span>
           <h2 className="text-3xl font-black uppercase tracking-tighter text-xam-dark">
-            {isLogin ? 'Ingresar' : 'Registrarse'}
+            {COPY[mode].title}
           </h2>
           <p className="text-xs text-xam-teal/60 font-medium">
-            {isLogin ? 'Entrá para ver tus pedidos y opiniones' : 'Creá una cuenta para comprar y seguir tus pedidos'}
+            {COPY[mode].text}
           </p>
         </div>
 
         {error && (
           <motion.div 
+            role="alert"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
-            className="mb-6 p-4 bg-red-50 text-red-600 rounded-2xl border border-red-100 text-xs font-bold flex items-center gap-2"
+            className="mb-6 p-4 bg-red-50 text-red-700 rounded-2xl border border-red-100 text-sm font-bold flex items-center gap-2"
           >
             <AlertCircle size={16} className="shrink-0" />
             <span>{error}</span>
           </motion.div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {!isLogin && (
+        {resetSentTo ? (
+          <div role="status" className="space-y-3 text-center">
+            <MailCheck size={36} aria-hidden="true" className="mx-auto text-xam-teal" />
+            <p className="font-bold text-xam-dark break-words">Si hay una cuenta con {resetSentTo}, te llega un correo en unos minutos.</p>
+            <p className="text-sm font-medium text-xam-muted">Si no aparece, fijate en spam.</p>
+          </div>
+        ) : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          {mode === 'register' && (
             <div className="space-y-1.5">
-              <label className="text-[9px] font-black uppercase tracking-widest opacity-40 flex items-center gap-1.5">
-                <User size={12} /> Nombre Completo
+              <label htmlFor="auth-name" className="text-xs font-bold text-xam-dark flex items-center gap-1.5">
+                <User size={12} aria-hidden="true" /> Nombre completo
               </label>
               <input 
+                id="auth-name"
                 type="text" 
+                autoComplete="name"
                 placeholder="Juan Pérez"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 disabled={loading}
-                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
+                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-base font-medium outline-none shadow-inner transition-colors"
               />
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="text-[9px] font-black uppercase tracking-widest opacity-40 flex items-center gap-1.5">
-              <Mail size={12} /> Correo Electrónico
+            <label htmlFor="auth-email" className="text-xs font-bold text-xam-dark flex items-center gap-1.5">
+              <Mail size={12} aria-hidden="true" /> Correo electrónico
             </label>
             <input 
+              id="auth-email"
               type="email" 
+              autoComplete="email"
               placeholder="correo@ejemplo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
-              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
+              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-base font-medium outline-none shadow-inner transition-colors"
             />
           </div>
 
+          {mode !== 'reset' && (
           <div className="space-y-1.5">
-            <label className="text-[9px] font-black uppercase tracking-widest opacity-40 flex items-center gap-1.5">
-              <Lock size={12} /> Contraseña
+            <label htmlFor="auth-password" className="text-xs font-bold text-xam-dark flex items-center gap-1.5">
+              <Lock size={12} aria-hidden="true" /> Contraseña
             </label>
             <input 
+              id="auth-password"
               type="password" 
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
-              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
+              className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-base font-medium outline-none shadow-inner transition-colors"
             />
+            {isLogin && (
+              <button type="button" onClick={() => switchMode('reset')} className="min-h-11 text-sm font-bold text-xam-teal underline underline-offset-4 hover:text-xam-dark">
+                ¿Te olvidaste la contraseña?
+              </button>
+            )}
           </div>
+          )}
 
-          {!isLogin && (
+          {mode === 'register' && (
             <div className="space-y-1.5">
-              <label className="text-[9px] font-black uppercase tracking-widest opacity-40 flex items-center gap-1.5">
-                <Lock size={12} /> Confirmar Contraseña
+              <label htmlFor="auth-confirm" className="text-xs font-bold text-xam-dark flex items-center gap-1.5">
+                <Lock size={12} aria-hidden="true" /> Repetí la contraseña
               </label>
               <input 
+                id="auth-confirm"
                 type="password" 
+                autoComplete="new-password"
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={loading}
-                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-xs font-bold outline-none shadow-inner transition-colors"
+                className="w-full px-5 py-4 bg-gray-50 border border-gray-200 focus:border-xam-teal rounded-2xl text-base font-medium outline-none shadow-inner transition-colors"
               />
             </div>
           )}
@@ -171,19 +223,18 @@ export function LoginView({ onSuccess, onBack }: LoginViewProps) {
             disabled={loading}
             className="w-full py-4.5 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-colors shadow-md mt-6 flex items-center justify-center gap-2"
           >
-            {loading ? 'Procesando...' : isLogin ? 'Ingresar' : 'Registrarse'}
+            {loading ? 'Un segundo…' : COPY[mode].submit}
           </button>
         </form>
+        )}
 
         <div className="text-center mt-6 pt-6 border-t border-xam-teal/5 space-y-3">
           <button 
-            onClick={() => {
-              setIsLogin(!isLogin);
-              setError('');
-            }}
-            className="text-[10px] font-black uppercase tracking-widest text-xam-teal hover:underline"
+            type="button"
+            onClick={() => switchMode(isLogin ? 'register' : 'login')}
+            className="min-h-11 text-sm font-bold text-xam-teal hover:underline"
           >
-            {isLogin ? '¿No tenés cuenta? Registrate' : '¿Ya tenés cuenta? Ingresá'}
+            {isLogin ? '¿No tenés cuenta? Registrate' : mode === 'register' ? '¿Ya tenés cuenta? Ingresá' : 'Volver a ingresar'}
           </button>
           
           <div className="flex items-center justify-center gap-1.5 text-[8px] font-bold uppercase tracking-wider text-xam-teal/40">

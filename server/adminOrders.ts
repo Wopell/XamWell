@@ -3,6 +3,7 @@
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import type { OrderBackend } from './firebaseAdmin.js';
 import { isOrderId, isPaid, toPublicOrder, type PublicOrder, type StoredOrder } from './orders.js';
+import { countOpenWithdrawals, isWithdrawalCode, listWithdrawals, setWithdrawalResolved, type AdminWithdrawal } from './withdrawals.js';
 
 const PAGE_SIZE = 50;
 const MAX_TODO = 200;
@@ -14,13 +15,20 @@ export interface AdminOrder extends PublicOrder {
   createdAt: number;
   /** In the owner's to-do list. */
   todo: boolean;
+  /** Set while the shopper is waiting to undo the purchase: don't send it. */
+  withdrawalCode: string | null;
 }
 
 export type AdminErrorCode = 'not_configured' | 'auth_required' | 'forbidden' | 'invalid_request' | 'not_found' | 'not_paid' | 'server_error';
 
 export interface AdminResult {
   status: number;
-  body: { orders: AdminOrder[]; nextCursor: string | null } | { order: AdminOrder } | { code: AdminErrorCode; error: string };
+  body:
+    | { orders: AdminOrder[]; nextCursor: string | null; openWithdrawals: number }
+    | { order: AdminOrder }
+    | { withdrawals: AdminWithdrawal[] }
+    | { resolved: boolean }
+    | { code: AdminErrorCode; error: string };
 }
 
 export interface AdminConfig {
@@ -40,6 +48,7 @@ function toAdminOrder(order: StoredOrder): AdminOrder {
     duplicatePaymentIds: order.duplicatePaymentIds ?? [],
     createdAt: order.createdAt?.toMillis() ?? 0,
     todo: Boolean(order.todoAt),
+    withdrawalCode: order.withdrawalCode ?? null,
   };
 }
 
@@ -47,6 +56,8 @@ function toAdminOrder(order: StoredOrder): AdminOrder {
  * `payload` is the untrusted request body, one of:
  * `{ action: 'list', view: 'todo' | 'all', cursor?: string }`
  * `{ action: 'fulfill', orderId: string, fulfilled: boolean }`
+ * `{ action: 'withdrawals' }`
+ * `{ action: 'resolve-withdrawal', code: string, resolved: boolean }`
  */
 export async function handleAdminOrders(payload: unknown, config: AdminConfig): Promise<AdminResult> {
   if (!config.backend) return fail(503, 'not_configured', 'Falta configurar FIREBASE_SERVICE_ACCOUNT en el servidor.');
@@ -59,9 +70,20 @@ export async function handleAdminOrders(payload: unknown, config: AdminConfig): 
 
     const request = (payload ?? {}) as Record<string, unknown>;
     const { db } = config.backend;
-    if (request.action === 'list') return { status: 200, body: await listOrders(db, request.view === 'all' ? 'all' : 'todo', request.cursor) };
+    if (request.action === 'list') {
+      const [orders, openWithdrawals] = await Promise.all([
+        listOrders(db, request.view === 'all' ? 'all' : 'todo', request.cursor),
+        countOpenWithdrawals(db),
+      ]);
+      return { status: 200, body: { ...orders, openWithdrawals } };
+    }
     if (request.action === 'fulfill' && isOrderId(request.orderId) && typeof request.fulfilled === 'boolean') {
       return await setFulfilled(db, request.orderId, request.fulfilled);
+    }
+    if (request.action === 'withdrawals') return { status: 200, body: { withdrawals: await listWithdrawals(db) } };
+    if (request.action === 'resolve-withdrawal' && isWithdrawalCode(request.code) && typeof request.resolved === 'boolean') {
+      const found = await setWithdrawalResolved(db, request.code, request.resolved);
+      return found ? { status: 200, body: { resolved: request.resolved } } : fail(404, 'not_found', 'Ese pedido de arrepentimiento ya no existe.');
     }
     return fail(400, 'invalid_request', 'No entendimos el pedido.');
   } catch (err) {

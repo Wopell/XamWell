@@ -1,12 +1,15 @@
 import { db, auth } from './firebase';
 import type { Delivery } from './delivery';
-import { collection, addDoc, getDocs, query, where, orderBy, doc, setDoc, getDoc, writeBatch } from 'firebase/firestore';
-import { 
-  createUserWithEmailAndPassword, 
-  signInWithEmailAndPassword, 
-  signOut as firebaseSignOut, 
-  onAuthStateChanged, 
-  updateProfile 
+import type { WithdrawalRequest } from './withdrawal';
+import { collection, getDocs, query, where, doc, setDoc, getDoc, writeBatch } from 'firebase/firestore';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  type User,
 } from 'firebase/auth';
 
 export interface UserProfile {
@@ -33,6 +36,8 @@ export interface DbOrder {
   paymentState: PaymentState;
   /** Enviado o entregado. */
   fulfilled: boolean;
+  /** Código del pedido de arrepentimiento, mientras está sin resolver. */
+  withdrawalCode?: string | null;
 }
 
 /** Lo que ve la tienda (server/adminOrders.ts). */
@@ -44,9 +49,31 @@ export interface AdminOrder extends DbOrder {
   todo: boolean;
 }
 
+/** Pedido de arrepentimiento, como lo ve la tienda (server/withdrawals.ts). */
+export interface AdminWithdrawal extends WithdrawalRequest {
+  code: string;
+  createdAt: number;
+  resolved: boolean;
+  /** null si no puso el número de pedido, o si ese número no existe. */
+  order: { paymentState: PaymentState; fulfilled: boolean; totalArs: number; phone: string; emailMatches: boolean } | null;
+}
+
 export type AdminRequest =
   | { action: 'list'; view: 'todo' | 'all'; cursor?: string }
-  | { action: 'fulfill'; orderId: string; fulfilled: boolean };
+  | { action: 'fulfill'; orderId: string; fulfilled: boolean }
+  | { action: 'withdrawals' }
+  | { action: 'resolve-withdrawal'; code: string; resolved: boolean };
+
+export interface AdminResponse {
+  orders?: AdminOrder[];
+  nextCursor?: string | null;
+  openWithdrawals?: number;
+  order?: AdminOrder;
+  withdrawals?: AdminWithdrawal[];
+  resolved?: boolean;
+  code?: string;
+  error?: string;
+}
 
 export interface DbReview {
   id: string;
@@ -60,168 +87,70 @@ export interface DbReview {
   likes: number;
 }
 
-// LocalStorage key constants for fallback persistence
-const LS_USERS = 'xamwell_users';
-const LS_LOGGED_IN = 'xamwell_logged_in';
-const LS_REVIEWS = 'xamwell_reviews';
+// Versiones anteriores guardaban acá cuentas (con la contraseña a la vista) y reseñas
+// cuando Firebase no respondía. Ya no se usan: se borran de los navegadores que las tengan.
+try {
+  ['xamwell_users', 'xamwell_logged_in', 'xamwell_reviews'].forEach((key) => localStorage.removeItem(key));
+} catch {
+  /* almacenamiento no disponible: no hay nada que borrar */
+}
 
-// Helper to determine if we should fallback to localStorage
-let useFallback = false;
-
-// Initialize mock localStorage database if empty
-if (!localStorage.getItem(LS_USERS)) localStorage.setItem(LS_USERS, JSON.stringify([]));
-if (!localStorage.getItem(LS_REVIEWS)) localStorage.setItem(LS_REVIEWS, JSON.stringify([]));
+/** Los datos de la cuenta. Si la base no responde, alcanza con lo que sabe Firebase Auth. */
+async function loadProfile(user: User): Promise<UserProfile> {
+  try {
+    const snapshot = await getDoc(doc(db, 'users', user.uid));
+    if (snapshot.exists()) return snapshot.data() as UserProfile;
+  } catch (e) {
+    console.warn('Could not read the user profile:', e);
+  }
+  return {
+    uid: user.uid,
+    email: user.email || '',
+    displayName: user.displayName || user.email?.split('@')[0] || 'Usuario',
+    createdAt: new Date(user.metadata.creationTime ?? Date.now()).toLocaleDateString('es-AR'),
+  };
+}
 
 export const dbService = {
-  // --- AUTHENTICATION ---
-  
+  // --- CUENTAS ---
+  // Los errores de Firebase llegan a quien llama: authErrorMessage() los traduce.
+
   async register(name: string, email: string, password: string): Promise<UserProfile> {
-    if (!useFallback) {
-      try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-        await updateProfile(user, { displayName: name });
-        
-        const profile: UserProfile = {
-          uid: user.uid,
-          email: user.email || '',
-          displayName: name,
-          createdAt: new Date().toLocaleDateString('es-AR')
-        };
-        
-        // Write profile to Firestore
-        try {
-          await setDoc(doc(db, 'users', user.uid), profile);
-        } catch (e) {
-          console.warn('Failed to write user profile to Firestore, fallback local save');
-        }
-        
-        return profile;
-      } catch (error) {
-        console.error('Firebase Register Error:', error);
-        // Fallback if Firebase fails/offline
-        if (error instanceof Error && (error.message.includes('network') || error.message.includes('auth/'))) {
-          throw error; // Propagate auth errors (e.g. email-already-in-use)
-        }
-        useFallback = true;
-      }
-    }
-    
-    // LocalStorage Fallback Flow
-    const users = JSON.parse(localStorage.getItem(LS_USERS) || '[]');
-    if (users.some((u: any) => u.email.toLowerCase() === email.toLowerCase())) {
-      throw new Error('auth/email-already-in-use: El correo ya está registrado.');
-    }
-    
-    const uid = 'local-uid-' + Math.random().toString(36).substr(2, 9);
+    const { user } = await createUserWithEmailAndPassword(auth, email, password);
     const profile: UserProfile = {
-      uid,
-      email,
+      uid: user.uid,
+      email: user.email || '',
       displayName: name,
-      createdAt: new Date().toLocaleDateString('es-AR')
+      createdAt: new Date().toLocaleDateString('es-AR'),
     };
-    
-    users.push({ ...profile, password });
-    localStorage.setItem(LS_USERS, JSON.stringify(users));
-    localStorage.setItem(LS_LOGGED_IN, JSON.stringify(profile));
+    // La cuenta ya existe: si falla el nombre o el perfil, igual se puede comprar.
+    await Promise.all([updateProfile(user, { displayName: name }), setDoc(doc(db, 'users', user.uid), profile)]).catch((e) =>
+      console.warn('Could not save the user profile:', e),
+    );
     return profile;
   },
 
   async login(email: string, password: string): Promise<UserProfile> {
-    if (!useFallback) {
-      try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-        
-        let profile: UserProfile = {
-          uid: user.uid,
-          email: user.email || '',
-          displayName: user.displayName || user.email?.split('@')[0] || 'Usuario',
-          createdAt: new Date().toLocaleDateString('es-AR')
-        };
-        
-        // Fetch profile from Firestore
-        try {
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            profile = userDoc.data() as UserProfile;
-          }
-        } catch (e) {
-          console.warn('Failed to fetch user profile from Firestore');
-        }
-        
-        return profile;
-      } catch (error) {
-        console.error('Firebase Login Error:', error);
-        if (error instanceof Error && error.message.includes('auth/')) {
-          throw error; // Propagate credentials issues
-        }
-        useFallback = true;
-      }
+    const { user } = await signInWithEmailAndPassword(auth, email, password);
+    return loadProfile(user);
+  },
+
+  /** Manda el correo para elegir otra contraseña. No revela si esa cuenta existe. */
+  async resetPassword(email: string): Promise<void> {
+    auth.languageCode = 'es';
+    try {
+      await sendPasswordResetEmail(auth, email);
+    } catch (e) {
+      if ((e as { code?: string }).code !== 'auth/user-not-found') throw e;
     }
-    
-    // LocalStorage Fallback Flow
-    const users = JSON.parse(localStorage.getItem(LS_USERS) || '[]');
-    const user = users.find((u: any) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-    if (!user) {
-      throw new Error('auth/invalid-credential: Las credenciales son incorrectas.');
-    }
-    
-    const profile: UserProfile = {
-      uid: user.uid,
-      email: user.email,
-      displayName: user.displayName,
-      createdAt: user.createdAt
-    };
-    
-    localStorage.setItem(LS_LOGGED_IN, JSON.stringify(profile));
-    return profile;
   },
 
   async logout(): Promise<void> {
-    if (!useFallback) {
-      try {
-        await firebaseSignOut(auth);
-      } catch (e) {
-        console.error('Firebase Logout Error:', e);
-      }
-    }
-    localStorage.removeItem(LS_LOGGED_IN);
+    await signOut(auth);
   },
 
   onAuthChange(callback: (user: UserProfile | null) => void): () => void {
-    // Listen to Firebase auth state
-    const unsubscribeFirebase = onAuthStateChanged(auth, async (user) => {
-      if (user && !useFallback) {
-        let profile: UserProfile = {
-          uid: user.uid,
-          email: user.email || '',
-          displayName: user.displayName || user.email?.split('@')[0] || 'Usuario',
-          createdAt: new Date().toLocaleDateString('es-AR')
-        };
-        try {
-          const userDoc = await getDoc(doc(db, 'users', user.uid));
-          if (userDoc.exists()) {
-            profile = userDoc.data() as UserProfile;
-          }
-        } catch (e) {
-          console.warn('Could not read user doc from Firestore');
-        }
-        callback(profile);
-      } else {
-        // Fallback to LocalStorage login state
-        const localUser = localStorage.getItem(LS_LOGGED_IN);
-        if (localUser) {
-          callback(JSON.parse(localUser));
-        } else {
-          callback(null);
-        }
-      }
-    });
-
-    return () => {
-      unsubscribeFirebase();
-    };
+    return onAuthStateChanged(auth, async (user) => callback(user ? await loadProfile(user) : null));
   },
 
   // --- ORDERS / HISTORIAL DE PEDIDOS ---
@@ -233,7 +162,6 @@ export const dbService = {
 
   /** Pedidos con un pago hecho o en curso. No incluye los que se abandonaron sin pagar. */
   async getUserOrders(userId: string): Promise<DbOrder[]> {
-    // Los usuarios de respaldo (localStorage) no existen en Firebase.
     if (auth.currentUser?.uid !== userId) return [];
     const snap = await getDocs(query(collection(db, 'orders'), where('userId', '==', userId)));
     return snap.docs
@@ -248,8 +176,13 @@ export const dbService = {
   },
 
   /** Pedidos de la tienda. El servidor solo responde a las cuentas de ADMIN_UIDS. */
-  adminOrders(request: AdminRequest): Promise<{ orders?: AdminOrder[]; nextCursor?: string | null; order?: AdminOrder; code?: string; error?: string }> {
+  adminOrders(request: AdminRequest): Promise<AdminResponse> {
     return this.callServer('/api/admin-orders', request);
+  },
+
+  /** Registra un pedido de arrepentimiento. No hace falta tener cuenta. Si sale bien, `code` es su código y no hay `error`. */
+  requestWithdrawal(request: WithdrawalRequest): Promise<{ code?: string; error?: string }> {
+    return this.callServer('/api/withdrawals', request);
   },
 
   /** Llama a una función de api/ con la sesión actual. Nunca lanza: los errores vienen en `code`. */
@@ -271,27 +204,10 @@ export const dbService = {
   // --- REVIEWS / COMENTARIOS ---
   
   async getReviews(productId: string): Promise<DbReview[]> {
-    if (!useFallback) {
-      try {
-        const q = query(collection(db, 'reviews'), where('productId', '==', productId));
-        const snap = await getDocs(q);
-        const reviewsList: DbReview[] = [];
-        snap.forEach(doc => {
-          reviewsList.push({ ...doc.data(), id: doc.id } as DbReview);
-        });
-        
-        // Sort by date descending
-        reviewsList.sort((a, b) => b.date.localeCompare(a.date));
-        return reviewsList;
-      } catch (e) {
-        console.warn('Firestore getReviews failed, falling back to LocalStorage', e);
-        useFallback = true;
-      }
-    }
-
-    // Fallback load from LocalStorage
-    const reviews = JSON.parse(localStorage.getItem(LS_REVIEWS) || '[]');
-    return reviews.filter((r: DbReview) => r.productId === productId).reverse();
+    const snap = await getDocs(query(collection(db, 'reviews'), where('productId', '==', productId)));
+    return snap.docs
+      .map((d) => ({ ...d.data(), id: d.id }) as DbReview)
+      .sort((a, b) => b.date.localeCompare(a.date));
   },
 
   async submitReview(productId: string, userId: string, userName: string, rating: number, comment: string, purchaseOrderId: string | null): Promise<DbReview> {
@@ -307,24 +223,11 @@ export const dbService = {
       likes: 0
     };
 
-    if (!useFallback) {
-      try {
-        const batch = writeBatch(db);
-        batch.set(doc(db, 'reviews', review.id), review);
-        // firestore.rules comprueba la compra con este pedido. Va aparte porque la reseña es pública.
-        if (purchaseOrderId) batch.set(doc(db, 'reviews', review.id, 'private', 'purchase'), { orderId: purchaseOrderId });
-        await batch.commit();
-        return review;
-      } catch (e) {
-        console.warn('Firestore submitReview failed, falling back to LocalStorage', e);
-        useFallback = true;
-      }
-    }
-
-    // Fallback save to LocalStorage
-    const reviews = JSON.parse(localStorage.getItem(LS_REVIEWS) || '[]');
-    reviews.push(review);
-    localStorage.setItem(LS_REVIEWS, JSON.stringify(reviews));
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'reviews', review.id), review);
+    // firestore.rules comprueba la compra con este pedido. Va aparte porque la reseña es pública.
+    if (purchaseOrderId) batch.set(doc(db, 'reviews', review.id, 'private', 'purchase'), { orderId: purchaseOrderId });
+    await batch.commit();
     return review;
   },
 

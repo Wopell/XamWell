@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } from 'lucide-react';
 import { Product } from './types';
@@ -16,6 +17,8 @@ import { ProfileView } from './components/ProfileView';
 import { CheckoutView } from './components/CheckoutView';
 import { MockPaymentView } from './components/MockPaymentView';
 import { PaymentResultView, PaymentReturn } from './components/PaymentResultView';
+import { WithdrawalView } from './components/WithdrawalView';
+import { HelpView } from './components/HelpView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
 import { EASE_OUT, EASE_DRAWER } from './lib/motion';
 import { DELIVERY_DRAFT_KEY } from './lib/delivery';
@@ -34,6 +37,8 @@ type View =
   | 'checkout'
   | 'payment-result'
   | 'admin-orders'
+  | 'withdrawal'
+  | 'help'
   | 'mock-payment';
 
 // --- SELECCIÓN DE LA HOME ---
@@ -75,8 +80,14 @@ const readPaymentReturn = (): PaymentReturn | null => {
   return result ? { result, orderId: params.get('pedido'), paymentId: params.get('payment_id') } : null;
 };
 
-// Página de pedidos de la tienda: /?ver=pedidos
-const isAdminUrl = () => new URLSearchParams(window.location.search).get('ver') === 'pedidos';
+// Páginas con dirección propia, para poder enlazarlas: /?ver=ayuda
+const URL_VIEWS: Record<string, View> = {
+  pedidos: 'admin-orders',
+  arrepentimiento: 'withdrawal',
+  ayuda: 'help',
+};
+
+const readUrlView = (): View | null => URL_VIEWS[new URLSearchParams(window.location.search).get('ver') ?? ''] ?? null;
 
 const readAdminFlag = () => {
   try {
@@ -87,7 +98,7 @@ const readAdminFlag = () => {
 };
 
 const shouldPlayIntro = () => {
-  if (readPaymentReturn() || isAdminUrl()) return false;
+  if (readPaymentReturn() || readUrlView()) return false;
   try {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
     return sessionStorage.getItem(INTRO_SEEN_KEY) !== '1';
@@ -205,7 +216,8 @@ function ProductCard({
 export default function App() {
   const [isLoading, setIsLoading] = useState(shouldPlayIntro);
   const [paymentReturn] = useState(readPaymentReturn);
-  const [currentView, setCurrentView] = useState<View>(paymentReturn ? 'payment-result' : isAdminUrl() ? 'admin-orders' : 'home');
+  const [currentView, setCurrentView] = useState<View>(paymentReturn ? 'payment-result' : readUrlView() ?? 'home');
+  const [withdrawalOrderId, setWithdrawalOrderId] = useState('');
   const [isAdminDevice, setIsAdminDevice] = useState(readAdminFlag);
   const [collectionCategory, setCollectionCategory] = useState('Todos');
   const [focusCollectionSearch, setFocusCollectionSearch] = useState(false);
@@ -258,9 +270,13 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Al salir del resultado del pago o de los pedidos, la URL vuelve a estar limpia.
+  // La URL acompaña a las páginas que tienen una, y queda limpia al salir de ellas o del resultado del pago.
   useEffect(() => {
-    if ((paymentReturn && currentView !== 'payment-result') || (isAdminUrl() && currentView !== 'admin-orders' && currentView !== 'login')) {
+    const page = Object.keys(URL_VIEWS).find((key) => URL_VIEWS[key] === currentView);
+    const isSigningIn = currentView === 'login' && readUrlView() === 'admin-orders';
+    if (page) {
+      if (readUrlView() !== currentView) window.history.replaceState({}, document.title, `${window.location.pathname}?ver=${page}`);
+    } else if ((paymentReturn && currentView !== 'payment-result') || (readUrlView() && !isSigningIn)) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, [currentView, paymentReturn]);
@@ -360,6 +376,11 @@ export default function App() {
 
   const goToOrders = () => goTo(currentUser ? 'profile' : 'login');
 
+  const goToWithdrawal = (orderId = '') => {
+    setWithdrawalOrderId(orderId);
+    goTo('withdrawal');
+  };
+
   const addToCart = (product: Product) => {
     setCart((prev) => [...prev, product]);
     setIsCartOpen(true);
@@ -372,6 +393,18 @@ export default function App() {
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
   const firstName = currentUser ? (currentUser.displayName || currentUser.email || 'Usuario').split(' ')[0] : '';
   const isNavActive = (view: View) => !selectedProduct && currentView === view;
+
+  // Enlaces de verdad (se pueden abrir en otra pestaña) que navegan sin recargar.
+  const pageLink = (page: string, onOpen: () => void) => ({
+    href: `/?ver=${page}`,
+    onClick: (event: ReactMouseEvent) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      onOpen();
+    },
+  });
+  const helpLink = pageLink('ayuda', () => goTo('help'));
+  const withdrawalLink = pageLink('arrepentimiento', () => goToWithdrawal());
 
   const currencyToggle = (onDark = false) => (
     <div
@@ -428,6 +461,12 @@ export default function App() {
           isLoading ? 'opacity-0' : 'opacity-100'
         }`}
       >
+      {/* La ley pide el botón de arrepentimiento a la vista apenas se entra (Disposición 954/2025). */}
+      <div className="surface-dark relative z-[51] bg-xam-dark text-xam-cream flex items-center justify-between gap-4 px-4 sm:px-6 md:px-8 xl:px-12 text-sm font-bold">
+        <a {...helpLink} className="inline-flex items-center min-h-11 underline-offset-4 hover:underline">Ayuda</a>
+        <a {...withdrawalLink} className="inline-flex items-center min-h-11 underline-offset-4 hover:underline">Botón de arrepentimiento</a>
+      </div>
+
       {/* Navbar */}
       <motion.header
         initial={{ y: -16, opacity: 0 }}
@@ -543,7 +582,7 @@ export default function App() {
         ) : currentView === 'home' ? (
           <>
             {/* Hero */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 border-b grid-line lg:min-h-[calc(100svh-5rem)]">
+            <section className="grid grid-cols-1 lg:grid-cols-12 border-b grid-line lg:min-h-[calc(100svh-7.75rem)]">
               <div className="lg:col-span-7 relative overflow-hidden border-b lg:border-b-0 lg:border-r grid-line px-6 pt-12 pb-10 md:px-16 md:py-16 flex flex-col justify-center gap-10 md:gap-14">
                 <div
                   className="absolute inset-0 opacity-[0.04] pointer-events-none"
@@ -759,7 +798,8 @@ export default function App() {
                 setUserOrders([]);
                 setCurrentView('collection');
               }}
-              onManageOrders={isAdminDevice ? () => goTo('admin-orders') : undefined}
+              onWithdraw={goToWithdrawal}
+            onManageOrders={isAdminDevice ? () => goTo('admin-orders') : undefined}
               onSelectProduct={(p) => setSelectedProduct(p)}
               onBack={() => setCurrentView('collection')}
             />
@@ -837,6 +877,13 @@ export default function App() {
               setCurrentView('checkout');
             }}
           />
+        ) : currentView === 'withdrawal' ? (
+          <WithdrawalView
+            initial={{ name: currentUser?.displayName ?? '', email: currentUser?.email ?? '', orderId: withdrawalOrderId, message: '' }}
+            onHelp={() => goTo('help')}
+          />
+        ) : currentView === 'help' ? (
+          <HelpView onWithdraw={() => goToWithdrawal()} onCustom={() => goTo('custom')} />
         ) : currentView === 'custom' ? (
           <CustomDesignView />
         ) : currentView === 'archive' ? (
@@ -909,7 +956,8 @@ export default function App() {
               <h2 id="footer-soporte" className="label-caps text-xam-mist">Soporte</h2>
               <ul className="space-y-1 text-sm font-bold">
                 <li><button type="button" onClick={goToOrders} className="py-2 hover:text-xam-lime transition-colors">Seguimiento</button></li>
-                <li><a href={whatsappUrl('Hola! Tengo una consulta sobre la garantía de mi pedido.')} target="_blank" rel="noreferrer" className="inline-block py-2 hover:text-xam-lime transition-colors">Garantía</a></li>
+                <li><a {...helpLink} className="inline-block py-2 hover:text-xam-lime transition-colors">Ayuda y condiciones</a></li>
+                <li><a {...withdrawalLink} className="inline-block py-2 hover:text-xam-lime transition-colors">Botón de arrepentimiento</a></li>
                 <li><a href={whatsappUrl('Hola! Necesito ayuda para armar o cuidar mi pieza.')} target="_blank" rel="noreferrer" className="inline-block py-2 hover:text-xam-lime transition-colors">Ayuda con tu pieza</a></li>
               </ul>
             </nav>
@@ -972,6 +1020,10 @@ export default function App() {
                 {currentUser ? `Hola, ${firstName} (Perfil)` : 'Ingresar'}
               </button>
             </nav>
+            <div className="mt-8 flex flex-col items-start text-base font-bold">
+              <a {...helpLink} className="inline-flex items-center min-h-12">Ayuda y condiciones</a>
+              <a {...withdrawalLink} className="inline-flex items-center min-h-12">Botón de arrepentimiento</a>
+            </div>
             <div className="mt-auto pt-12 flex items-center justify-between gap-4">
               <span className="label-caps text-xam-cream">Ver precios en</span>
               {currencyToggle(true)}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AlertTriangle, Check, Copy, Loader2, MapPin, MessageCircle, RefreshCw, Truck, Undo2 } from 'lucide-react';
 import { whatsappUrl } from '../data/contact';
-import { AdminOrder, dbService, UserProfile } from '../lib/dbService';
+import { AdminOrder, AdminWithdrawal, dbService, UserProfile } from '../lib/dbService';
 import { deliveryAddress, toWhatsappNumber } from '../lib/delivery';
 import { formatArs, groupItems, orderBadge } from '../lib/orderDisplay';
 
@@ -14,11 +14,12 @@ interface AdminOrdersViewProps {
   onAuthorized: () => void;
 }
 
-type Tab = 'todo' | 'all';
+type Tab = 'todo' | 'all' | 'withdrawals';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'todo', label: 'Por entregar' },
   { value: 'all', label: 'Todos' },
+  { value: 'withdrawals', label: 'Arrepentimientos' },
 ];
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -75,13 +76,22 @@ function OrderCard({ order, onFulfill }: { order: AdminOrder; onFulfill: (order:
         <span className={`label-caps px-3 py-1 rounded-full ${badge.className}`}>{badge.label}</span>
       </header>
 
+      {order.withdrawalCode && (
+        <p className="flex gap-3 p-4 rounded-2xl bg-amber-50 text-sm font-medium text-amber-900">
+          <AlertTriangle size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
+          <span>
+            Pidió devolver esta compra ({order.withdrawalCode}).{order.fulfilled ? '' : ' No la envíes.'} Los datos están en Arrepentimientos.
+          </span>
+        </p>
+      )}
+
       {hasProblem && order.todo && (
         <p className="flex gap-3 p-4 rounded-2xl bg-amber-50 text-sm font-medium text-amber-900">
           <AlertTriangle size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
           <span>
             {order.duplicatePaymentIds.length > 0
-              ? `Pagó dos veces. Devuelve en Mercado Pago el pago ${order.duplicatePaymentIds.join(', ')}.`
-              : `El pago ${order.paymentId} tiene un reclamo o no cubre el total. Revísalo en Mercado Pago${order.fulfilled ? '' : ' antes de enviar'}.`}
+              ? `Pagó dos veces. Devolvé en Mercado Pago el pago ${order.duplicatePaymentIds.join(', ')}.`
+              : `El pago ${order.paymentId} tiene un reclamo o no cubre el total. Revisalo en Mercado Pago${order.fulfilled ? '' : ' antes de enviar'}.`}
           </span>
         </p>
       )}
@@ -145,6 +155,77 @@ function OrderCard({ order, onFulfill }: { order: AdminOrder; onFulfill: (order:
   );
 }
 
+function WithdrawalCard({ withdrawal, onResolve }: { withdrawal: AdminWithdrawal; onResolve: (code: string, resolved: boolean) => Promise<string | null> }) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { code, name, email, orderId, message, createdAt, resolved, order } = withdrawal;
+  const whatsapp = order ? toWhatsappNumber(order.phone) : null;
+  const isPaid = order && ['approved', 'review'].includes(order.paymentState);
+
+  const save = async (next: boolean) => {
+    setIsSaving(true);
+    setError(await onResolve(code, next));
+    setIsSaving(false);
+  };
+
+  return (
+    <article className="bg-white rounded-3xl border grid-line p-5 sm:p-6 space-y-5">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-black text-xam-dark break-words">{name}</h2>
+          <p className="text-sm font-medium text-xam-muted tabular-nums">{code} · {dateFormat.format(createdAt)}</p>
+        </div>
+        <span className={`label-caps px-3 py-1 rounded-full ${resolved ? 'text-green-700 bg-green-50' : 'text-amber-800 bg-amber-50'}`}>
+          {resolved ? 'Resuelto' : 'Por resolver'}
+        </span>
+      </header>
+
+      <div className="space-y-2 text-sm font-medium text-xam-dark">
+        <p className="break-words">{email}</p>
+        {order ? (
+          <p>
+            Pedido <span className="font-bold tabular-nums">{orderId}</span> · {formatArs(order.totalArs)} · {order.paymentState === 'refunded' ? 'ya devuelto' : !isPaid ? 'sin pago aprobado' : order.fulfilled ? 'ya enviado o entregado' : 'pagado, sin enviar'}
+          </p>
+        ) : (
+          <p>{orderId ? `El pedido ${orderId} no existe. Preguntale cuál es.` : 'No puso el número de pedido. Buscalo por el nombre o el correo.'}</p>
+        )}
+        {message && <p className="break-words p-3 rounded-2xl bg-xam-cream/60">“{message}”</p>}
+      </div>
+
+      {order && !order.emailMatches && (
+        <p className="flex gap-3 p-4 rounded-2xl bg-amber-50 text-sm font-medium text-amber-900">
+          <AlertTriangle size={18} aria-hidden="true" className="shrink-0 mt-0.5" />
+          <span>El correo no es el de la compra. Antes de devolver la plata, confirmá con quien compró.</span>
+        </p>
+      )}
+      {!resolved && isPaid && (
+        <p className="text-sm font-medium text-xam-muted">
+          {order.fulfilled ? 'Coordiná la vuelta del producto (el envío lo pagás vos) y devolvé' : 'Devolvé'} el pago desde Mercado Pago. Después marcalo como resuelto.
+        </p>
+      )}
+
+      <footer className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={isSaving} onClick={() => save(!resolved)} className={resolved ? SECONDARY : PRIMARY}>
+          {isSaving ? <Loader2 size={16} aria-hidden="true" className="animate-spin" /> : resolved ? <Undo2 size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+          {resolved ? 'Deshacer: volver a pendientes' : 'Marcar como resuelto'}
+        </button>
+        {whatsapp && (
+          <a
+            href={whatsappUrl(`¡Hola, ${name.split(' ')[0]}! Te escribimos de XamWell por tu pedido de arrepentimiento ${code}. ¿Coordinamos la devolución?`, whatsapp)}
+            target="_blank"
+            rel="noreferrer"
+            className={SECONDARY}
+          >
+            <MessageCircle size={16} aria-hidden="true" /> Escribirle
+          </a>
+        )}
+        <CopyButton text={email} label="Copiar correo" />
+      </footer>
+      {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
+    </article>
+  );
+}
+
 function Notice({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="bg-white rounded-3xl border grid-line p-8 sm:p-12 text-center space-y-4">
@@ -157,6 +238,8 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
 export default function AdminOrdersView({ currentUser, authReady, onLogin, onAuthorized }: AdminOrdersViewProps) {
   const [tab, setTab] = useState<Tab>('todo');
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [withdrawals, setWithdrawals] = useState<AdminWithdrawal[]>([]);
+  const [openWithdrawals, setOpenWithdrawals] = useState(0);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [problem, setProblem] = useState<{ code: string; error: string } | null>(null);
@@ -167,15 +250,23 @@ export default function AdminOrdersView({ currentUser, authReady, onLogin, onAut
   const load = useCallback(async (view: Tab, cursor?: string) => {
     const id = ++requestId.current;
     setIsLoading(true);
-    const result = await dbService.adminOrders({ action: 'list', view, cursor });
+    const result = await dbService.adminOrders(view === 'withdrawals' ? { action: 'withdrawals' } : { action: 'list', view, cursor });
     if (id !== requestId.current) return;
     setIsLoading(false);
+    if (result.withdrawals) {
+      setProblem(null);
+      setWithdrawals(result.withdrawals);
+      setOpenWithdrawals(result.withdrawals.filter((w) => !w.resolved).length);
+      onAuthorized();
+      return;
+    }
     if (!result.orders) {
       setProblem({ code: result.code ?? 'server_error', error: result.error ?? 'No pudimos consultar los pedidos.' });
       return;
     }
     setProblem(null);
     setNextCursor(result.nextCursor ?? null);
+    setOpenWithdrawals(result.openWithdrawals ?? 0);
     setOrders((previous) => (cursor ? [...previous, ...result.orders!] : result.orders!));
     onAuthorized();
   }, []);
@@ -194,6 +285,15 @@ export default function AdminOrdersView({ currentUser, authReady, onLogin, onAut
     return null;
   };
 
+  const resolveWithdrawal = async (code: string, resolved: boolean) => {
+    const result = await dbService.adminOrders({ action: 'resolve-withdrawal', code, resolved });
+    if (result.resolved === undefined) return result.error ?? 'No pudimos guardar el cambio.';
+    setWithdrawals((previous) => previous.map((w) => (w.code === code ? { ...w, resolved } : w)));
+    setOpenWithdrawals((count) => Math.max(0, count + (resolved ? -1 : 1)));
+    return null;
+  };
+
+  const isEmpty = tab === 'withdrawals' ? withdrawals.length === 0 : orders.length === 0;
   const needsLogin = authReady && (!uid || problem?.code === 'auth_required');
 
   return (
@@ -223,7 +323,7 @@ export default function AdminOrdersView({ currentUser, authReady, onLogin, onAut
         </Notice>
       ) : (
         <>
-          <div role="group" aria-label="Qué pedidos ver" className="flex gap-2">
+          <div role="group" aria-label="Qué pedidos ver" className="flex flex-wrap gap-2">
             {TABS.map(({ value, label }) => (
               <button
                 key={value}
@@ -232,21 +332,40 @@ export default function AdminOrdersView({ currentUser, authReady, onLogin, onAut
                 onClick={() => {
                   if (value === tab) return;
                   setOrders([]);
+                  setWithdrawals([]);
                   setNextCursor(null);
                   setTab(value);
                 }}
                 className={tab === value ? PRIMARY : SECONDARY}
               >
                 {label}
+                {value === 'withdrawals' && openWithdrawals > 0 && (
+                  <span className="min-w-6 h-6 px-1.5 rounded-full bg-xam-yellow text-xam-dark text-xs font-black inline-flex items-center justify-center tabular-nums">
+                    {openWithdrawals}
+                    <span className="sr-only"> por resolver</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>
 
-          {orders.length === 0 && isLoading ? (
+          {isEmpty && isLoading ? (
             <p role="status" className="py-16 flex items-center justify-center gap-3 font-bold text-xam-muted">
-              <Loader2 size={20} aria-hidden="true" className="animate-spin" /> Cargando pedidos
+              <Loader2 size={20} aria-hidden="true" className="animate-spin" /> Cargando
             </p>
-          ) : orders.length === 0 ? (
+          ) : tab === 'withdrawals' ? (
+            isEmpty ? (
+              <Notice title="Nadie se arrepintió">
+                <p className="text-sm font-medium text-xam-muted">Si alguien usa el botón de arrepentimiento, aparece acá.</p>
+              </Notice>
+            ) : (
+              <ul className="space-y-4">
+                {withdrawals.map((withdrawal) => (
+                  <li key={withdrawal.code}><WithdrawalCard withdrawal={withdrawal} onResolve={resolveWithdrawal} /></li>
+                ))}
+              </ul>
+            )
+          ) : isEmpty ? (
             <Notice title={tab === 'todo' ? 'No tenés pedidos por entregar' : 'Todavía no hay pedidos'}>
               <p className="text-sm font-medium text-xam-muted">
                 {tab === 'todo' ? 'Los pedidos aparecen acá apenas se aprueba el pago.' : 'Acá vas a ver todos los pedidos con un pago hecho o en curso.'}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ArrowRight, ChevronDown, MapPin, Truck } from 'lucide-react';
+import { POLICIES } from '../data/policies';
 import { Delivery, DeliveryErrors, DeliveryMethod, MAX_LENGTH, PROVINCES, validateDelivery } from '../lib/delivery';
 
 interface DeliveryFormProps {
@@ -144,6 +145,11 @@ export function DeliveryForm({ initial, onSubmit }: DeliveryFormProps) {
           Continuar al pago
           <ArrowRight size={18} aria-hidden="true" className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
         </button>
+        {/* La ley pide informar esto de forma destacada antes de pagar (Ley 24.240, art. 34). */}
+        <p className="text-sm font-bold text-center text-xam-dark">
+          Tenés {POLICIES.withdrawalDays} días corridos desde que lo recibís para arrepentirte, sin costo.{' '}
+          <a href="/?ver=ayuda" target="_blank" className="text-xam-teal underline underline-offset-4 hover:text-xam-dark">Ver condiciones</a>
+        </p>
         <p className="text-sm font-medium text-center text-xam-muted">Usamos estos datos solo para entregar tu pedido.</p>
       </div>
     </form>

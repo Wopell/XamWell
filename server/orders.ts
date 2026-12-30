@@ -46,6 +46,8 @@ export interface StoredOrder extends PublicOrder {
   listedAt?: Timestamp;
   /** Present only while the owner has something to do with the order. */
   todoAt?: Timestamp;
+  /** The shopper asked to undo the purchase and it hasn't been resolved (server/withdrawals.ts). */
+  withdrawalCode?: string;
 }
 
 /** The fields we use from Mercado Pago's payment resource. */
