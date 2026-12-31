@@ -187,7 +187,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
           </div>
 
           <div className="pt-6 z-10 relative space-y-2">
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/50">Monto total a facturar</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-white/50">Total a pagar</p>
             <p className="text-4xl font-sans font-black tracking-tighter text-xam-lime">{formatPrice(total)}</p>
             <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-white/40 pt-2">
               <ShieldCheck size={12} /> Pago encriptado por Mercado Pago
