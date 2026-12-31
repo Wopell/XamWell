@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, MessageCircle } from 'lucide-react';
-import { whatsappUrl } from '../data/contact';
+import { SUPPORT_EMAIL, whatsappUrl } from '../data/contact';
 import { POLICIES, SELLER } from '../data/policies';
 
 interface HelpViewProps {
@@ -111,7 +111,7 @@ export function HelpView({ onWithdraw, onCustom }: HelpViewProps) {
           </p>
           <p>Tu navegador recuerda el carrito y tu sesión. No usamos cookies de publicidad.</p>
           <p>
-            Podés pedirnos ver, corregir o borrar tus datos cuando quieras, por WhatsApp. La Agencia de Acceso a la Información Pública controla que se cumpla la Ley 25.326 de Protección de Datos Personales y recibe reclamos.
+            Podés pedirnos ver, corregir o borrar tus datos cuando quieras, por WhatsApp o por correo. La Agencia de Acceso a la Información Pública controla que se cumpla la Ley 25.326 de Protección de Datos Personales y recibe reclamos.
           </p>
         </>
       ),
@@ -138,6 +138,9 @@ export function HelpView({ onWithdraw, onCustom }: HelpViewProps) {
             >
               <MessageCircle size={18} aria-hidden="true" /> WhatsApp 351 769-1138
             </a>
+          </p>
+          <p>
+            Correo: <a href={`mailto:${SUPPORT_EMAIL}`} className={LINK}>{SUPPORT_EMAIL}</a>
           </p>
           <p>
             Instagram: <a href="https://instagram.com/xamwell.official" target="_blank" rel="noreferrer" className={LINK}>@xamwell.official</a>
