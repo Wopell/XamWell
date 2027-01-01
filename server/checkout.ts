@@ -5,14 +5,16 @@
 // Vercel runs these files as native ES modules, where Node needs the extension.
 // TypeScript and Vite both resolve `.js` to the `.ts` source.
 import { MercadoPagoConfig, Preference } from 'mercadopago';
-import { DOLAR_BLUE } from '../src/data/pricing.js';
 import { PRODUCTS } from '../src/data/products.js';
 import { validateDelivery } from '../src/lib/delivery.js';
+import { getExchangeRate } from './exchangeRate.js';
 import type { OrderBackend } from './firebaseAdmin.js';
 import { createOrder, deleteOrder } from './orders.js';
 
 const MAX_UNITS = 100;
 const LOCAL_APP_URL = 'http://localhost:3000';
+/** How old the rate may be when it isn't the one the shopper saw. */
+const RECHECK_AGE = 30_000;
 
 const PRODUCTS_BY_ID = new Map(PRODUCTS.map((product) => [product.id, product]));
 
@@ -21,13 +23,14 @@ export type CheckoutErrorCode =
   | 'invalid_delivery'
   | 'not_configured'
   | 'auth_required'
+  | 'price_changed'
   | 'order_not_saved'
   | 'invalid_credentials'
   | 'gateway_error';
 
 export interface CheckoutResult {
   status: number;
-  body: { init_point: string } | { code: CheckoutErrorCode; error: string };
+  body: { init_point: string } | { code: CheckoutErrorCode; error: string; exchangeRate?: number };
 }
 
 export interface CheckoutConfig {
@@ -66,9 +69,10 @@ function getReturnUrl(origin: string, result: 'success' | 'failure' | 'pending',
 }
 
 /**
- * `payload` is the untrusted request body: `{ productIds: string[], delivery }`,
- * with one id per unit. Names, prices and the exchange rate always come from the catalog on
- * the server, never from the browser.
+ * `payload` is the untrusted request body: `{ productIds: string[], delivery, exchangeRate }`,
+ * with one id per unit. Names, prices and the exchange rate always come from the
+ * server. The browser's `exchangeRate` is the one the shopper saw: it is never
+ * charged, only compared, so nobody pays a total they weren't shown.
  */
 export async function createCheckout(payload: unknown, config: CheckoutConfig): Promise<CheckoutResult> {
   const productIds = (payload as { productIds?: unknown } | null | undefined)?.productIds;
@@ -93,17 +97,6 @@ export async function createCheckout(payload: unknown, config: CheckoutConfig): 
   }
 
   const products = productIds.map((id: string) => PRODUCTS_BY_ID.get(id)!);
-  const items = [...quantities].map(([id, quantity]) => {
-    const product = PRODUCTS_BY_ID.get(id)!;
-    return {
-      id,
-      title: product.name,
-      quantity,
-      unit_price: Number((product.price * DOLAR_BLUE).toFixed(2)),
-      currency_id: 'ARS',
-    };
-  });
-
   const unavailable = 'El pago no está disponible en este momento.';
 
   const accessToken = config.accessToken?.trim();
@@ -118,13 +111,35 @@ export async function createCheckout(payload: unknown, config: CheckoutConfig): 
     return fail(503, 'not_configured', unavailable);
   }
 
+  const buyer = config.backend ? await config.backend.verifyBuyer(config.idToken) : null;
+  if (config.backend && !buyer) return fail(401, 'auth_required', 'Tu sesión venció. Ingresá de nuevo para pagar.');
+
+  const shownRate = (payload as { exchangeRate?: unknown }).exchangeRate;
+  let { rate: exchangeRate } = await getExchangeRate();
+  // Another server instance may have shown the shopper a newer rate than this one knows.
+  if (exchangeRate !== shownRate) ({ rate: exchangeRate } = await getExchangeRate({ maxAge: RECHECK_AGE }));
+  if (exchangeRate !== shownRate) {
+    const total = products.reduce((sum, product) => sum + product.price, 0) * exchangeRate;
+    const result = fail(409, 'price_changed', `La cotización del dólar se actualizó mientras comprabas. El nuevo total es ARS ${total.toLocaleString('es-AR')}.`);
+    return { ...result, body: { ...result.body, exchangeRate } };
+  }
+
+  const items = [...quantities].map(([id, quantity]) => {
+    const product = PRODUCTS_BY_ID.get(id)!;
+    return {
+      id,
+      title: product.name,
+      quantity,
+      unit_price: Number((product.price * exchangeRate).toFixed(2)),
+      currency_id: 'ARS',
+    };
+  });
+
   let orderId: string | null = null;
-  if (config.backend) {
-    const buyer = await config.backend.verifyBuyer(config.idToken);
-    if (!buyer) return fail(401, 'auth_required', 'Tu sesión venció. Ingresá de nuevo para pagar.');
+  if (config.backend && buyer) {
     try {
       // Saved before paying, so every payment has an order waiting for it.
-      orderId = await createOrder(config.backend.db, { buyer, products, delivery, exchangeRate: DOLAR_BLUE });
+      orderId = await createOrder(config.backend.db, { buyer, products, delivery, exchangeRate });
     } catch (err) {
       console.error('[checkout] Could not save the order:', err);
       return fail(503, 'order_not_saved', unavailable);

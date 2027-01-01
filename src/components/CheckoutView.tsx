@@ -11,6 +11,9 @@ interface CheckoutViewProps {
   cart: Product[];
   total: number;
   formatPrice: (price: number | undefined | null) => string;
+  /** La cotización con la que se están mostrando los precios. */
+  exchangeRate: number | null;
+  onExchangeRateChange: (rate: number) => void;
   onCancel: () => void;
   onRedirectToMock: () => void;
   onLogin: () => void;
@@ -21,8 +24,13 @@ interface CheckoutViewProps {
 
 const GATEWAY_ERROR = 'No pudimos conectar con Mercado Pago.';
 
-// Solo se envían los ids: los precios y la cotización los calcula el servidor.
-async function requestPreference(cart: Product[], delivery: Delivery): Promise<{ initPoint?: string; code?: string; error?: string }> {
+// Los precios y la cotización los pone el servidor. La que vio el cliente se envía
+// solo para que el servidor avise, en vez de cobrar, si ya no es la misma.
+async function requestPreference(
+  cart: Product[],
+  delivery: Delivery,
+  exchangeRate: number | null,
+): Promise<{ initPoint?: string; code?: string; error?: string; newRate?: number }> {
   const idToken = await dbService.getIdToken();
   const response = await fetch('/api/create-preference', {
     method: 'POST',
@@ -30,10 +38,10 @@ async function requestPreference(cart: Product[], delivery: Delivery): Promise<{
       'Content-Type': 'application/json',
       ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
     },
-    body: JSON.stringify({ productIds: cart.map((item) => item.id), delivery })
+    body: JSON.stringify({ productIds: cart.map((item) => item.id), delivery, exchangeRate })
   });
   const data = await response.json();
-  return { initPoint: response.ok ? data.init_point : undefined, code: data.code, error: data.error };
+  return { initPoint: response.ok ? data.init_point : undefined, code: data.code, error: data.error, newRate: data.exchangeRate };
 }
 
 function readDraft(): Delivery | null {
@@ -45,13 +53,14 @@ function readDraft(): Delivery | null {
   }
 }
 
-export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToMock, onLogin, lastDelivery, buyerName }: CheckoutViewProps) {
+export function CheckoutView({ cart, total, formatPrice, exchangeRate, onExchangeRateChange, onCancel, onRedirectToMock, onLogin, lastDelivery, buyerName }: CheckoutViewProps) {
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [tokenLoading, setTokenLoading] = useState(false);
   const [error, setError] = useState('');
   const [needsTokenSetup, setNeedsTokenSetup] = useState(false);
   const [needsLogin, setNeedsLogin] = useState(false);
+  const [priceChanged, setPriceChanged] = useState(false);
   // null mientras se completa el formulario; el pago empieza al enviarlo.
   const [delivery, setDelivery] = useState<Delivery | null>(null);
   const initialDelivery = useMemo<Delivery>(
@@ -83,9 +92,10 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
     setLoading(true);
     setError('');
     setNeedsLogin(false);
-    
+    setPriceChanged(false);
+
     try {
-      const { initPoint, code, error: message } = await requestPreference(cart, delivery);
+      const { initPoint, code, error: message, newRate } = await requestPreference(cart, delivery, exchangeRate);
 
       if (initPoint) {
         // Redirect directly to the real Mercado Pago checkout screen
@@ -95,6 +105,10 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
         setNeedsTokenSetup(true);
       } else {
         setNeedsLogin(code === 'auth_required');
+        if (code === 'price_changed' && newRate) {
+          onExchangeRateChange(newRate);
+          setPriceChanged(true);
+        }
         setError(message || GATEWAY_ERROR);
       }
     } catch (err) {
@@ -128,7 +142,7 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
 
       if (response.ok) {
         // Retry checkout creation now that token is saved in memory & .env
-        const { initPoint } = await requestPreference(cart, delivery);
+        const { initPoint } = await requestPreference(cart, delivery, exchangeRate);
         
         if (initPoint) {
           window.location.href = initPoint;
@@ -285,14 +299,14 @@ export function CheckoutView({ cart, total, formatPrice, onCancel, onRedirectToM
           ) : error ? (
             <div role="alert" className="text-center space-y-4 py-12">
               <AlertCircle size={40} className="text-red-600 mx-auto" />
-              <h3 className="text-xl font-black uppercase tracking-tight text-xam-dark">No se pudo iniciar el pago</h3>
+              <h3 className="text-xl font-black uppercase tracking-tight text-xam-dark">{priceChanged ? 'Cambió el precio' : 'No se pudo iniciar el pago'}</h3>
               <p className="text-sm text-xam-dark font-medium">{error} No se realizó ningún cobro.</p>
               <div className="flex flex-col items-center gap-4 pt-4">
                 <button
                   onClick={() => (needsLogin ? onLogin() : initiateCheckout(delivery))}
                   className="w-full max-w-xs py-4 bg-xam-teal hover:bg-xam-dark text-white rounded-full font-black text-xs uppercase tracking-widest transition-colors shadow-md cursor-pointer"
                 >
-                  {needsLogin ? 'Ingresar' : 'Reintentar'}
+                  {needsLogin ? 'Ingresar' : priceChanged ? 'Pagar el nuevo total' : 'Reintentar'}
                 </button>
                 <button
                   onClick={() => {

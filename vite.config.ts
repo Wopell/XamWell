@@ -200,6 +200,12 @@ export default defineConfig(({mode}) => {
             });
           };
 
+          server.middlewares.use('/api/exchange-rate', async (_req, res) => {
+            const { getExchangeRate } = await server.ssrLoadModule('/server/exchangeRate.ts') as typeof import('./server/exchangeRate');
+            const { rate } = await getExchangeRate();
+            sendJson(res, 200, { rate });
+          });
+
           route('/api/create-preference', async (body, shared) => {
             const { createCheckout } = await server.ssrLoadModule('/server/checkout.ts') as typeof import('./server/checkout');
             return createCheckout(body, { ...shared, appUrl: env.APP_URL, localDev: true });

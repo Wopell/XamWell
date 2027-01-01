@@ -13,7 +13,13 @@ export const PRICING = {
 
 /**
  * COTIZACIÓN (1 USD = X ARS)
+ * Es la del dólar blue del día y se actualiza sola (server/exchangeRate.ts).
  * La usan la tienda para mostrar los precios y el servidor para generar el cobro
  * en Mercado Pago, así lo que se muestra y lo que se cobra siempre coinciden.
  */
-export const DOLAR_BLUE = 1500;
+
+/** Se redondea a múltiplos de este número para que los precios en pesos queden redondos. */
+export const RATE_STEP = 25;
+
+/** Solo se usa si ningún servicio de cotización responde. Conviene actualizarla cada tanto. */
+export const FALLBACK_RATE = 1725;

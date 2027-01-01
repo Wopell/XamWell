@@ -3,7 +3,6 @@ import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import { ShoppingCart, Search, Menu, X, ArrowRight, Instagram, MessageCircle } from 'lucide-react';
 import { Product } from './types';
 import { PRODUCTS } from './data/products';
-import { DOLAR_BLUE } from './data/pricing';
 import { whatsappUrl } from './data/contact';
 import { LoadingScreen } from './components/LoadingScreen';
 import { CollectionView } from './components/CollectionView';
@@ -21,6 +20,7 @@ import { HelpView } from './components/HelpView';
 import { dbService, UserProfile, DbOrder } from './lib/dbService';
 import { EASE_OUT, EASE_DRAWER } from './lib/motion';
 import { DELIVERY_DRAFT_KEY } from './lib/delivery';
+import { currentExchangeRate } from './lib/exchangeRate';
 import { ALL_CATEGORIES, linkTo, NO_FILTERS, readPlace, useNavigation, type View } from './lib/navigation';
 
 // Aparte del resto: los clientes no la descargan.
@@ -205,6 +205,8 @@ export default function App() {
   const [cart, setCart] = useState<Product[]>(loadCart);
   const [activeCategory, setActiveCategory] = useState<string>(FEATURED);
   const [currency, setCurrency] = useState<'USD' | 'ARS'>('ARS');
+  /** null hasta que llega la cotización del día. */
+  const [exchangeRate, setExchangeRate] = useState<number | null>(null);
   const hasSwitchedCategory = useRef(false);
 
   // El panel de errores es una herramienta de desarrollo: nunca se muestra en producción.
@@ -223,6 +225,10 @@ export default function App() {
       window.removeEventListener('error', handleError);
       window.removeEventListener('unhandledrejection', handleRejection);
     };
+  }, []);
+
+  useEffect(() => {
+    currentExchangeRate.then(setExchangeRate);
   }, []);
 
   useEffect(() => {
@@ -299,7 +305,8 @@ export default function App() {
   const formatPrice = (price: number | undefined | null) => {
     const safePrice = price || 0;
     if (currency === 'ARS') {
-      return `ARS ${(safePrice * DOLAR_BLUE).toLocaleString('es-AR')}`;
+      // Mejor sin número un instante que con uno que después cambia.
+      return exchangeRate === null ? 'ARS …' : `ARS ${(safePrice * exchangeRate).toLocaleString('es-AR')}`;
     }
     return `US$ ${safePrice.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
@@ -805,6 +812,8 @@ export default function App() {
             cart={cart}
             total={cartTotal}
             formatPrice={formatPrice}
+            exchangeRate={exchangeRate}
+            onExchangeRateChange={setExchangeRate}
             onCancel={backToCart}
             onRedirectToMock={() => goTo('mock-payment')}
             onLogin={() => goToLogin('back')}

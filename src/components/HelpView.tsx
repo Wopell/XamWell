@@ -18,7 +18,7 @@ export function HelpView({ onWithdraw, onCustom }: HelpViewProps) {
       body: (
         <>
           <p>Agregás lo que quieras al carrito, ingresás a tu cuenta, cargás los datos de entrega y pagás.</p>
-          <p>Los precios se cobran en pesos argentinos. El valor en dólares es solo de referencia.</p>
+          <p>Los precios se cobran en pesos argentinos y se actualizan con la cotización del dólar. El valor en dólares es solo de referencia.</p>
         </>
       ),
     },
