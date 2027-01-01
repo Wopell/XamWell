@@ -122,7 +122,11 @@ export function HelpView({ onWithdraw, onCustom }: HelpViewProps) {
       body: (
         <>
           {(SELLER.legalName || SELLER.taxId || SELLER.address) && (
-            <p>{[SELLER.legalName, SELLER.taxId && `CUIT ${SELLER.taxId}`, SELLER.address].filter(Boolean).join(' · ')}</p>
+            <p>
+              {[SELLER.legalName, SELLER.taxId && `CUIT ${SELLER.taxId}`, SELLER.address].filter(Boolean).map((line) => (
+                <span key={line} className="block">{line}</span>
+              ))}
+            </p>
           )}
           {SELLER.supportHours && <p>Atendemos {SELLER.supportHours}.</p>}
           <p>
