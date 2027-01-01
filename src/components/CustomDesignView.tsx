@@ -1,63 +1,50 @@
-import React, { useState, FormEvent, DragEvent, useRef, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { Instagram, MessageCircle, Send, Link as LinkIcon, FileText, User, Mail, MessageSquare, Upload, X, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, FileText, Instagram, Loader2, MessageCircle, Send } from 'lucide-react';
 import { useForm, ValidationError } from '@formspree/react';
 import { EASE_OUT } from '../lib/motion';
 import { whatsappUrl } from '../data/contact';
+import { SELLER } from '../data/policies';
+
+const EMPTY_FORM = { name: '', email: '', message: '', link: '' };
+
+const INPUT_CLASS =
+  'w-full min-h-12 px-4 py-3 rounded-2xl border border-xam-muted/70 bg-white text-base font-medium text-xam-dark placeholder:text-xam-muted transition-colors focus:border-xam-teal';
 
 export function CustomDesignView() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    message: '',
-    modelLink: '',
-    file: null as File | null
-  });
-  
-  const [state, handleSubmit] = useForm('mbdqvdko');
-  const [localError, setLocalError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [state, handleSubmit, reset] = useForm('mbdqvdko');
+  const successRef = useRef<HTMLDivElement>(null);
 
-  const handleFileSelect = (file: File) => {
-    const MAX_SIZE = 50 * 1024 * 1024; // 50MB
-    if (file.size > MAX_SIZE) {
-      setLocalError('El archivo supera los 50MB permitidos.');
-      return;
-    }
-    setFormData(prev => ({ ...prev, file, modelLink: file.name }));
-    setLocalError(null);
-  };
-
-  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-  };
-
-  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const files = e.dataTransfer.files;
-    
-    if (files && files.length > 0) {
-      handleFileSelect(files[0]);
-    } else {
-      const text = e.dataTransfer.getData('text');
-      if (text.startsWith('http')) {
-        setFormData(prev => ({ ...prev, modelLink: text, file: null }));
-      }
-    }
-  };
-
-  const removeFile = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setFormData(prev => ({ ...prev, file: null, modelLink: '' }));
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  // Reset form after success
   useEffect(() => {
-    if (state.succeeded) {
-      setFormData({ name: '', email: '', message: '', modelLink: '', file: null });
-    }
+    if (!state.succeeded) return;
+    setForm(EMPTY_FORM);
+    // El aviso es más bajo que el formulario: sin el foco podía quedar fuera de la pantalla.
+    successRef.current?.focus({ preventScroll: true });
+    successRef.current?.scrollIntoView({ block: 'center' });
   }, [state.succeeded]);
+
+  const field = (name: keyof typeof EMPTY_FORM, label: string, render: (props: Record<string, unknown>) => ReactNode, optional = false) => (
+    <div className="space-y-1.5">
+      <label htmlFor={`custom-${name}`} className="block text-sm font-bold text-xam-dark">
+        {label}
+        {optional && <span className="font-medium text-xam-muted"> (opcional)</span>}
+      </label>
+      {render({
+        id: `custom-${name}`,
+        name,
+        required: !optional,
+        value: form[name],
+        onChange: (e: { target: { value: string } }) => setForm((prev) => ({ ...prev, [name]: e.target.value })),
+        className: INPUT_CLASS,
+      })}
+      <ValidationError field={name} errors={state.errors} className="text-sm font-medium text-red-700" />
+    </div>
+  );
+
+  // Si el envío falla, lo que escribió no se pierde: va en el mensaje de WhatsApp.
+  const fallbackMessage = ['Hola! Quiero un diseño a medida.', form.message, form.link].filter(Boolean).join('\n');
 
   return (
     <div className="min-h-screen bg-xam-cream selection:bg-xam-lime selection:text-xam-dark font-sans overflow-hidden">
@@ -123,7 +110,7 @@ export function CustomDesignView() {
                   <h3 className="text-xl font-black uppercase tracking-tight">Instagram</h3>
                   <p className="text-xs font-bold opacity-40 uppercase tracking-widest mt-1">@xamwell.official</p>
                 </div>
-                <div className="pt-4 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-xam-teal opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="pt-4 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-xam-teal can-hover:opacity-0 can-hover:group-hover:opacity-100 transition-opacity">
                   Seguir <ArrowRight size={14} />
                 </div>
               </a>
@@ -141,7 +128,7 @@ export function CustomDesignView() {
                   <h3 className="text-xl font-black uppercase tracking-tight">WhatsApp</h3>
                   <p className="text-xs font-bold opacity-40 uppercase tracking-widest mt-1">Chat Directo</p>
                 </div>
-                <div className="pt-4 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-xam-teal opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="pt-4 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-xam-teal can-hover:opacity-0 can-hover:group-hover:opacity-100 transition-opacity">
                   Escribir <ArrowRight size={14} />
                 </div>
               </a>
@@ -153,181 +140,76 @@ export function CustomDesignView() {
                 <FileText className="text-xam-lime" size={32} />
                 <h3 className="text-2xl font-black tracking-tighter uppercase leading-tight">¿Cuánto sale?</h3>
                 <p className="text-sm font-medium opacity-60 leading-relaxed">
-                  Mandanos el archivo <b>.STL</b> o <b>.OBJ</b>, la medida que querés y el material (PLA, PETG o TPU). Si no sabés cuál, lo elegimos juntos. Respondemos en menos de 24 hs.
+                  Mandanos el link o el archivo <b>.STL</b> u <b>.OBJ</b>, la medida que querés y el material (PLA, PETG o TPU). Si no sabés cuál, lo elegimos juntos. Respondemos {SELLER.supportHours}.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Right Side: Form & Dropzone */}
-          <div className="bg-white p-8 md:p-12 rounded-[4rem] shadow-2xl relative overflow-hidden border border-xam-teal/5">
-            <h3 className="text-3xl font-black tracking-tighter uppercase text-xam-teal mb-10">Contanos tu idea</h3>
-            
-            <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
-              <input type="hidden" name="_subject" value={`Nuevo pedido de Diseño a Medida - ${formData.name}`} />
-              
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-4">Nombre Completo</label>
-                <div className="relative group">
-                  <User className="absolute left-6 top-1/2 -translate-y-1/2 text-xam-teal/20 group-focus-within:text-xam-teal transition-colors" size={18} />
-                  <input 
-                    required
-                    type="text" 
-                    name="name"
-                    placeholder="Tu nombre..."
-                    value={formData.name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                    className="w-full pl-14 pr-8 py-5 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-full text-sm font-bold transition-colors outline-none placeholder:opacity-20"
-                  />
-                  <ValidationError prefix="Nombre" field="name" errors={state.errors} className="text-[10px] text-red-500 ml-6 mt-1 font-bold italic" />
-                </div>
+          {/* Right Side: Form */}
+          <div className="bg-white p-6 sm:p-8 md:p-12 rounded-[2.5rem] md:rounded-[4rem] shadow-2xl border border-xam-teal/5 lg:self-start">
+            {state.succeeded ? (
+              <div ref={successRef} tabIndex={-1} role="status" className="py-12 text-center space-y-4 outline-none">
+                <CheckCircle2 size={40} aria-hidden="true" className="mx-auto text-xam-teal" />
+                <h3 className="text-2xl md:text-3xl font-black tracking-[-0.02em] text-xam-teal">Nos llegó tu idea</h3>
+                <p className="text-base font-medium text-xam-dark">Te respondemos por correo con el precio y el plazo.</p>
+                <button type="button" onClick={reset} className="min-h-11 text-sm font-bold text-xam-teal hover:underline">
+                  Mandar otra
+                </button>
               </div>
+            ) : (
+              <>
+                <h3 className="text-2xl md:text-3xl font-black tracking-[-0.02em] uppercase text-xam-teal mb-8">Contanos tu idea</h3>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-4">Email de Contacto</label>
-                <div className="relative group">
-                  <Mail className="absolute left-6 top-1/2 -translate-y-1/2 text-xam-teal/20 group-focus-within:text-xam-teal transition-colors" size={18} />
-                  <input 
-                    required
-                    type="email" 
-                    name="email"
-                    placeholder="hola@ejemplo.com..."
-                    value={formData.email}
-                    onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full pl-14 pr-8 py-5 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-full text-sm font-bold transition-colors outline-none placeholder:opacity-20"
-                  />
-                  <ValidationError prefix="Email" field="email" errors={state.errors} className="text-[10px] text-red-500 ml-6 mt-1 font-bold italic" />
-                </div>
-              </div>
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <input type="hidden" name="_subject" value={`Nuevo pedido de Diseño a Medida - ${form.name}`} />
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-4">Tu Mensaje</label>
-                <div className="relative group">
-                  <MessageSquare className="absolute left-6 top-6 text-xam-teal/20 group-focus-within:text-xam-teal transition-colors" size={18} />
-                  <textarea 
-                    required
-                    rows={4}
-                    name="message"
-                    placeholder="Qué es, de qué tamaño y para cuándo. Cuanto más raro, mejor."
-                    value={formData.message}
-                    onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
-                    className="w-full pl-14 pr-8 py-6 bg-xam-cream/50 border-2 border-transparent focus:border-xam-teal focus:bg-white rounded-[2.5rem] text-sm font-bold transition-colors outline-none resize-none placeholder:opacity-20"
-                  />
-                  <ValidationError prefix="Mensaje" field="message" errors={state.errors} className="text-[10px] text-red-500 ml-6 mt-1 font-bold italic" />
-                </div>
-              </div>
+                  {field('name', 'Nombre', (props) => <input type="text" autoComplete="name" maxLength={100} {...props} />)}
+                  {field('email', 'Correo electrónico', (props) => <input type="email" autoComplete="email" maxLength={200} {...props} />)}
+                  {field('message', 'Tu idea', (props) => (
+                    <textarea rows={4} maxLength={2000} placeholder="Qué es, de qué tamaño y para cuándo. Cuanto más raro, mejor." {...props} />
+                  ))}
+                  {field('link', 'Link del modelo', (props) => (
+                    <input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={500} placeholder="MakerWorld, Drive…" {...props} />
+                  ), true)}
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.2em] opacity-40 ml-4">Archivo (STL, OBJ) o Link del Proyecto (Máx 50MB)</label>
-                <div 
-                  onDragOver={handleDragOver}
-                  onDrop={handleDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`relative group mt-2 cursor-pointer transition-[background-color,border-color,box-shadow] ${
-                    formData.file ? 'bg-xam-teal/10 border-xam-teal border-solid' : 'bg-xam-teal/5 border-xam-teal/20 border-dashed'
-                  } border-2 rounded-[2rem] p-6 text-center hover:bg-white hover:border-xam-teal hover:shadow-lg`}
-                >
-                  <input 
-                    type="file"
-                    name="attachment"
-                    className="hidden"
-                    ref={fileInputRef}
-                    onChange={(e) => e.target.files && handleFileSelect(e.target.files[0])}
-                    accept=".stl,.obj,.zip,.7z,.rar"
-                  />
-                  
-                  {formData.file ? (
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-xam-teal text-white rounded-xl flex items-center justify-center">
-                          <CheckCircle2 size={20} />
-                        </div>
-                        <div className="text-left">
-                          <p className="text-sm font-black text-xam-teal line-clamp-1">{formData.file.name}</p>
-                          <p className="text-[10px] font-bold opacity-40 uppercase tracking-widest">
-                            {(formData.file.size / (1024 * 1024)).toFixed(2)} MB • Listo para enviar
-                          </p>
-                        </div>
-                      </div>
-                      <button 
-                        onClick={removeFile}
-                        className="p-2 hover:bg-red-50 text-red-500 rounded-full transition-colors"
-                      >
-                        <X size={20} />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center gap-3 py-2">
-                      <div className="w-12 h-12 bg-xam-teal/10 text-xam-teal rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <Upload size={24} />
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-sm font-black text-xam-teal uppercase tracking-tight">
-                          {formData.modelLink ? 'Link Cargado' : 'Subir Archivo'}
-                        </p>
-                        <p className="text-[10px] font-bold opacity-30 uppercase tracking-widest">
-                          {formData.modelLink || 'Arrastrá el archivo o el link hasta acá'}
-                        </p>
-                      </div>
+                  <p className="text-sm font-medium leading-relaxed text-xam-dark">
+                    ¿Tenés una foto o el archivo?{' '}
+                    <a
+                      href={whatsappUrl('Hola! Quiero un diseño a medida. Te mando la foto o el archivo:')}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-xam-teal underline underline-offset-4 py-2"
+                    >
+                      Mandalo por WhatsApp
+                    </a>
+                    .
+                  </p>
+
+                  {state.errors && (
+                    <div role="alert" className="p-4 rounded-2xl border border-red-100 bg-red-50 text-sm font-medium text-red-700">
+                      No pudimos enviar el mensaje. Probá de nuevo o{' '}
+                      <a href={whatsappUrl(fallbackMessage)} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-4 py-2">
+                        mandalo por WhatsApp
+                      </a>
+                      .
                     </div>
                   )}
-                  
-                  {!formData.file && !formData.modelLink && (
-                    <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none hidden md:block opacity-20">
-                      <LinkIcon size={16} />
-                    </div>
-                  )}
-                </div>
-                <input type="hidden" name="modelLink" value={formData.modelLink} />
-                {formData.modelLink && !formData.file && (
-                  <div className="bg-xam-teal/5 rounded-2xl p-4 mt-2 border border-xam-teal/10">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <LinkIcon className="text-xam-teal" size={16} />
-                        <p className="text-xs font-bold text-xam-teal truncate max-w-[200px]">{formData.modelLink}</p>
-                      </div>
-                      <button onClick={removeFile} className="text-red-500 hover:scale-110 transition-transform">
-                        <X size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
 
-              <button 
-                type="submit"
-                disabled={state.submitting || state.succeeded}
-                className={`w-full py-6 rounded-full font-black text-xs uppercase tracking-widest transition-[color,background-color,transform,translate,scale,rotate] ease-out flex items-center justify-center gap-3 shadow-xl ${
-                  state.succeeded 
-                    ? 'bg-xam-lime text-xam-dark scale-95' 
-                    : state.submitting
-                    ? 'bg-xam-dark/50 text-white animate-pulse'
-                    : 'bg-xam-teal text-white hover:bg-xam-dark hover:-translate-y-1'
-                }`}
-              >
-                {state.submitting ? (
-                  <>Enviando... <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /></>
-                ) : state.succeeded ? (
-                  <>Mensaje Enviado <FileText size={18} /></>
-                ) : (
-                  <>Enviar Pedido <Send size={18} /></>
-                )}
-              </button>
-
-              {(localError || state.errors) && (
-                <motion.p 
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-[10px] font-bold text-red-500 text-center uppercase tracking-widest bg-red-50 py-3 px-6 rounded-2xl"
-                >
-                  {localError || "No pudimos enviar el mensaje. Probá de nuevo."}
-                </motion.p>
-              )}
-            </form>
-
-            <p className="mt-8 text-[10px] font-bold opacity-30 text-center uppercase tracking-widest">
-              XamWell • Argentina
-            </p>
+                  <button
+                    type="submit"
+                    disabled={state.submitting}
+                    className="w-full min-h-16 rounded-full bg-xam-teal text-white font-black text-base uppercase tracking-[0.12em] hover:bg-xam-dark disabled:opacity-60 transition-[background-color,transform,translate,scale,rotate] ease-out active:scale-[0.97] shadow-lg shadow-xam-teal/20 flex items-center justify-center gap-3"
+                  >
+                    {state.submitting ? (
+                      <>Enviando… <Loader2 size={18} aria-hidden="true" className="animate-spin" /></>
+                    ) : (
+                      <>Enviar <Send size={18} aria-hidden="true" /></>
+                    )}
+                  </button>
+                </form>
+              </>
+            )}
           </div>
         </div>
       </div>
