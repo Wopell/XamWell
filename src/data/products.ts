@@ -919,7 +919,7 @@ export const PRODUCTS: Product[] = [
     image: '/Animalitos/Narval1-A.webp',
     images: ['/Animalitos/Narval1-A.webp', '/Animalitos/Narval2-A.webp'],
     color: 'bg-[#F3E5F5]',
-    description: 'Una ballena con un cuerno. Esta no la inventamos nosotros.',
+    description: 'Una ballena con un cuerno. La naturaleza estaba probando cosas.',
     emoji: '🐳'
   }),
   createProduct({
